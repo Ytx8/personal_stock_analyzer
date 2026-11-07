@@ -1,5 +1,6 @@
 package com.personaltrade.backend
 
+import com.personaltrade.backend.broker.BrokerFactory
 import com.personaltrade.backend.broker.BrokerGateway
 import com.personaltrade.backend.broker.PaperTradingBroker
 import com.personaltrade.backend.db.DatabaseFactory
@@ -22,7 +23,7 @@ fun Application.module() {
 
     // 2. Setup Dependency Injection
     val appModule = module {
-        single<BrokerGateway> { PaperTradingBroker(initialCapital = 25000.0) }
+        single<BrokerGateway> { BrokerFactory.createGateway() }
     }
 
     install(Koin) {

@@ -37,6 +37,11 @@ dependencies {
     implementation(libs.koin.core)
     implementation(libs.koin.ktor)
 
+    // Ktor Client (for Broker Integrations e.g. Dhan)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.cio)
+    implementation(libs.ktor.client.contentnegotiation)
+
     // Testing
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.server.test.host)

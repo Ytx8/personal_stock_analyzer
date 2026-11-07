@@ -143,3 +143,74 @@ data class SharedStockDetails(
     val summary: String,
     val isWatched: Boolean = false
 )
+
+@Serializable
+data class SharedAiChatRequest(
+    val query: String,
+    val contextSymbol: String? = null
+)
+
+@Serializable
+data class SharedAiChatResponse(
+    val reply: String,
+    val groundedStock: String? = null,
+    val suggestedAction: String? = null,
+    val riskWarning: String,
+    val sources: List<String>
+)
+
+@Serializable
+data class SharedAiDailyInsight(
+    val marketRegime: String,
+    val marketSentiment: String,
+    val niftyTrend: String,
+    val vixLevel: Double,
+    val sectorLeadership: List<String>,
+    val dailyKeyHighlights: List<String>,
+    val riskAdvisory: String
+)
+
+@Serializable
+data class SharedBacktestTrade(
+    val tradeNumber: Int,
+    val entryDate: Long,
+    val exitDate: Long,
+    val entryPrice: Double,
+    val exitPrice: Double,
+    val quantity: Int,
+    val outcome: String,
+    val grossPnl: Double,
+    val transactionCharges: Double,
+    val netPnl: Double,
+    val returnPct: Double
+)
+
+@Serializable
+data class SharedBacktestReport(
+    val symbol: String,
+    val strategy: String,
+    val initialCapital: Double,
+    val finalEquity: Double,
+    val netProfit: Double,
+    val roiPercent: Double,
+    val totalTrades: Int,
+    val winningTrades: Int,
+    val losingTrades: Int,
+    val winRatePercent: Double,
+    val profitFactor: Double,
+    val maxDrawdownPercent: Double,
+    val maxDrawdownAmount: Double,
+    val sharpeRatio: Double,
+    val averageWin: Double,
+    val averageLoss: Double,
+    val totalChargesPaid: Double,
+    val trades: List<SharedBacktestTrade>
+)
+
+@Serializable
+data class SharedRunBacktestRequest(
+    val symbol: String = "RELIANCE",
+    val strategy: String = "SWING",
+    val initialCapital: Double = 25000.0,
+    val timeframe: String = "1M"
+)

@@ -99,4 +99,29 @@ class StockApiClient(
             contentType(ContentType.Application.Json)
         }.body()
     }
+
+    suspend fun askAi(query: String, contextSymbol: String? = null): SharedAiChatResponse = executeWithFallback { baseUrl ->
+        client.post("$baseUrl/api/v1/ai/chat") {
+            contentType(ContentType.Application.Json)
+            setBody(SharedAiChatRequest(query = query, contextSymbol = contextSymbol))
+        }.body()
+    }
+
+    suspend fun getAiInsights(): SharedAiDailyInsight = executeWithFallback { baseUrl ->
+        client.get("$baseUrl/api/v1/ai/insights") {
+            contentType(ContentType.Application.Json)
+        }.body()
+    }
+
+    suspend fun runBacktest(request: SharedRunBacktestRequest): SharedBacktestReport = executeWithFallback { baseUrl ->
+        client.post("$baseUrl/api/v1/backtest/run") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }.body()
+    }
+
+    suspend fun triggerScan(): Boolean = executeWithFallback { baseUrl ->
+        val resp = client.post("$baseUrl/api/v1/intelligence/trigger-scan")
+        resp.status.isSuccess()
+    }
 }

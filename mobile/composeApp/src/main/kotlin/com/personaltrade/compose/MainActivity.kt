@@ -7,22 +7,28 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import com.personaltrade.compose.ui.screens.AIChatScreen
+import com.personaltrade.compose.ui.screens.BacktestScreen
 import com.personaltrade.compose.ui.screens.DashboardScreen
 import com.personaltrade.compose.ui.screens.StockDetailsScreen
 import com.personaltrade.compose.ui.screens.WatchlistScreen
 import com.personaltrade.compose.ui.theme.DarkSurface
 import com.personaltrade.compose.ui.theme.StockAssistantTheme
+import com.personaltrade.shared.presentation.AiChatViewModel
+import com.personaltrade.shared.presentation.BacktestViewModel
 import com.personaltrade.shared.presentation.DashboardViewModel
 import com.personaltrade.shared.presentation.StockDetailsViewModel
 import com.personaltrade.shared.presentation.WatchlistViewModel
 
 enum class AppTab {
-    DASHBOARD, WATCHLIST
+    DASHBOARD, WATCHLIST, BACKTEST, AI_CHAT
 }
 
 class MainActivity : ComponentActivity() {
@@ -30,6 +36,8 @@ class MainActivity : ComponentActivity() {
     private val dashboardViewModel by lazy { DashboardViewModel() }
     private val watchlistViewModel by lazy { WatchlistViewModel() }
     private val stockDetailsViewModel by lazy { StockDetailsViewModel() }
+    private val aiChatViewModel by lazy { AiChatViewModel() }
+    private val backtestViewModel by lazy { BacktestViewModel() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,8 +69,20 @@ class MainActivity : ComponentActivity() {
                                 NavigationBarItem(
                                     selected = currentTab == AppTab.WATCHLIST,
                                     onClick = { currentTab = AppTab.WATCHLIST },
-                                    icon = { Icon(Icons.Default.List, contentDescription = "Watchlist") },
+                                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Watchlist") },
                                     label = { Text("Watchlist") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentTab == AppTab.BACKTEST,
+                                    onClick = { currentTab = AppTab.BACKTEST },
+                                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = "Backtest") },
+                                    label = { Text("Backtest") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentTab == AppTab.AI_CHAT,
+                                    onClick = { currentTab = AppTab.AI_CHAT },
+                                    icon = { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "AI Chat") },
+                                    label = { Text("AI Copilot") }
                                 )
                             }
                         }
@@ -91,6 +111,20 @@ class MainActivity : ComponentActivity() {
                                         }
                                     )
                                 }
+                                AppTab.BACKTEST -> {
+                                    BacktestScreen(
+                                        viewModel = backtestViewModel
+                                    )
+                                }
+                                AppTab.AI_CHAT -> {
+                                    AIChatScreen(
+                                        viewModel = aiChatViewModel,
+                                        onStockSelected = { sym ->
+                                            stockDetailsViewModel.loadStock(sym)
+                                            selectedStockSymbol = sym
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -104,5 +138,7 @@ class MainActivity : ComponentActivity() {
         dashboardViewModel.onCleared()
         watchlistViewModel.onCleared()
         stockDetailsViewModel.onCleared()
+        aiChatViewModel.onCleared()
+        backtestViewModel.onCleared()
     }
 }

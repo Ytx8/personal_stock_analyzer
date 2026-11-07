@@ -42,6 +42,9 @@ fun Application.configureRouting(brokerGateway: BrokerGateway) {
         riskRoutes()
         watchlistRoutes()
         stockRoutes()
+        intelligenceRoutes()
+        aiRoutes()
+        backtestRoutes()
         webSocketRoutes(brokerGateway)
     }
 }

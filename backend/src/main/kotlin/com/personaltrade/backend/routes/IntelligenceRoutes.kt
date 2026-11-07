@@ -7,17 +7,20 @@ import com.personaltrade.backend.intelligence.StrategyEngines
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.selectAll
-import java.math.BigDecimal
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class TriggerScanResult(
+    val status: String,
+    val totalScanned: Int,
+    val newSignalsGenerated: Int
+)
 
 fun Route.intelligenceRoutes() {
     route("/api/v1/intelligence") {
         get("/scan") {
             val strategyParam = call.request.queryParameters["strategy"]?.uppercase() ?: "ALL"
-            val universe = listOf("RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS")
+            val universe = StrategyEngines.ACTIVE_UNIVERSE
             val results = mutableListOf<Map<String, Any>>()
 
             for (sym in universe) {
@@ -52,46 +55,13 @@ fun Route.intelligenceRoutes() {
         }
 
         post("/trigger-scan") {
-            val generatedSignals = StrategyEngines.runUniverseScan()
-            var insertedCount = 0
-
-            DatabaseFactory.dbQuery {
-                generatedSignals.forEach { sig ->
-                    // Avoid duplicate active signal for the same symbol & strategy
-                    val exists = TradingSignalsTable.selectAll()
-                        .where { (TradingSignalsTable.symbol eq sig.symbol) and (TradingSignalsTable.strategy eq sig.strategy.name) and (TradingSignalsTable.status eq SignalStatus.ACTIVE.name) }
-                        .count() > 0
-
-                    if (!exists) {
-                        TradingSignalsTable.insert {
-                            it[id] = sig.id
-                            it[symbol] = sig.symbol
-                            it[strategy] = sig.strategy.name
-                            it[direction] = sig.direction.name
-                            it[cmp] = BigDecimal.valueOf(sig.cmp)
-                            it[suggestedEntry] = BigDecimal.valueOf(sig.suggestedEntry)
-                            it[stopLoss] = BigDecimal.valueOf(sig.stopLoss)
-                            it[targetPrice] = BigDecimal.valueOf(sig.targetPrice)
-                            it[riskRewardRatio] = BigDecimal.valueOf(sig.riskRewardRatio)
-                            it[confidenceScore] = BigDecimal.valueOf(sig.confidenceScore)
-                            it[status] = sig.status.name
-                            it[agentReasoning] = sig.agentReasoning
-                            it[supportingIndicators] = sig.supportingIndicators.toString()
-                            it[dataTimestamp] = sig.dataTimestamp
-                            it[createdAt] = sig.createdAt
-                        }
-                        insertedCount++
-                    }
-                }
-            }
-
+            val insertedCount = StrategyEngines.runAndPersistUniverseScan()
             call.respond(
                 HttpStatusCode.OK,
-                mapOf(
-                    "status" to "SCAN_COMPLETED",
-                    "totalScanned" to 6,
-                    "newSignalsGenerated" to insertedCount,
-                    "signals" to generatedSignals.map { it.symbol to it.strategy.name }
+                TriggerScanResult(
+                    status = "SCAN_COMPLETED",
+                    totalScanned = StrategyEngines.ACTIVE_UNIVERSE.size,
+                    newSignalsGenerated = insertedCount
                 )
             )
         }

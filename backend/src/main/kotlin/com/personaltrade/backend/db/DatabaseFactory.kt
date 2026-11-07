@@ -1,5 +1,6 @@
 package com.personaltrade.backend.db
 
+import com.personaltrade.backend.data.MarketDataProvider
 import com.personaltrade.backend.domain.models.*
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -56,25 +57,18 @@ object DatabaseFactory {
 
     private fun seedInitialData() {
         if (InstrumentsTable.selectAll().count() == 0L) {
-            val seedInstruments = listOf(
-                StockInstrument("RELIANCE", Exchange.NSE, "Reliance Industries Ltd", sector = "Energy", industry = "Oil & Gas Refining"),
-                StockInstrument("TCS", Exchange.NSE, "Tata Consultancy Services Ltd", sector = "IT", industry = "IT Services"),
-                StockInstrument("INFY", Exchange.NSE, "Infosys Ltd", sector = "IT", industry = "IT Services"),
-                StockInstrument("HDFCBANK", Exchange.NSE, "HDFC Bank Ltd", sector = "Financial Services", industry = "Private Bank"),
-                StockInstrument("ICICIBANK", Exchange.NSE, "ICICI Bank Ltd", sector = "Financial Services", industry = "Private Bank"),
-                StockInstrument("TATAMOTORS", Exchange.NSE, "Tata Motors Ltd", sector = "Automobile", industry = "Commercial & Passenger Vehicles")
-            )
-
-            seedInstruments.forEach { inst ->
+            val allSymbols = MarketDataProvider.getAllSupportedSymbols()
+            allSymbols.forEach { sym ->
+                val prof = MarketDataProvider.getStockProfile(sym)
                 InstrumentsTable.insert {
-                    it[symbol] = inst.symbol
-                    it[exchange] = inst.exchange.name
-                    it[companyName] = inst.companyName
-                    it[sector] = inst.sector
-                    it[industry] = inst.industry
-                    it[tickSize] = BigDecimal.valueOf(inst.tickSize)
-                    it[lotSize] = inst.lotSize
-                    it[isActive] = inst.isActive
+                    it[symbol] = sym
+                    it[exchange] = Exchange.NSE.name
+                    it[companyName] = prof?.companyName ?: sym
+                    it[sector] = prof?.sector ?: "Equities"
+                    it[industry] = prof?.industry ?: "Equities"
+                    it[tickSize] = BigDecimal.valueOf(0.05)
+                    it[lotSize] = 1
+                    it[isActive] = true
                 }
             }
 
@@ -119,7 +113,10 @@ object DatabaseFactory {
             }
 
             // Seed initial watchlist items
-            val seedWatchlist = listOf("RELIANCE", "TCS", "INFY", "HDFCBANK")
+            val seedWatchlist = listOf(
+                "RELIANCE", "TCS", "INFY", "HDFCBANK", "TATAMOTORS",
+                "BHARTIARTL", "LT", "SBIN", "TITAN", "SUNPHARMA"
+            )
             seedWatchlist.forEach { sym ->
                 WatchlistsTable.insert {
                     it[id] = "watch-$sym"

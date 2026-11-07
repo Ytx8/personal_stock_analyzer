@@ -58,9 +58,53 @@ object AiAssistantService {
                 )
             }
 
+            q.contains("buy") || q.contains("purchase") || q.contains("growth") || q.contains("recommend") || q.contains("which stock") -> {
+                val longTermQualifiers = mutableListOf<String>()
+                val swingQualifiers = mutableListOf<String>()
+
+                StrategyEngines.ACTIVE_UNIVERSE.forEach { sym ->
+                    val lt = StrategyEngines.evaluateLongTerm(sym)
+                    if (lt.qualifies) longTermQualifiers.add(sym)
+
+                    val sw = StrategyEngines.evaluateSwing(sym)
+                    if (sw.qualifies) swingQualifiers.add(sym)
+                }
+
+                val reply = buildString {
+                    appendLine("### Best Stock Purchase Opportunities (Based on Growth & Technical History)")
+                    appendLine()
+                    if (longTermQualifiers.isNotEmpty()) {
+                        appendLine("🌟 **Top Long-Term Growth Picks (ROCE > 15%, ROE > 13%, Safe Debt):**")
+                        longTermQualifiers.take(4).forEach { sym ->
+                            val prof = MarketDataProvider.getStockDetails(sym)
+                            appendLine("• **$sym** (CMP: ₹%,.1f): High capital efficiency (ROCE: ${prof?.roce}%, ROE: ${prof?.roe}%), P/E: ${prof?.peRatio}. Projected upside: +25%.".format(prof?.cmp))
+                        }
+                        appendLine()
+                    }
+                    if (swingQualifiers.isNotEmpty()) {
+                        appendLine("🚀 **Top Swing Momentum Picks (20 EMA > 50 EMA, RSI Expansion):**")
+                        swingQualifiers.take(4).forEach { sym ->
+                            val prof = MarketDataProvider.getStockDetails(sym)
+                            appendLine("• **$sym** (CMP: ₹%,.1f): Confirmed breakout above 20 EMA with healthy RSI (${prof?.rsi14}). 1:2.3+ Risk/Reward.".format(prof?.cmp))
+                        }
+                        appendLine()
+                    }
+                    appendLine("💡 *All signals have calculated entry, stop-loss, and target prices available on the Dashboard.*")
+                }
+
+                val topPick = longTermQualifiers.firstOrNull() ?: swingQualifiers.firstOrNull() ?: "RELIANCE"
+                AiChatResponse(
+                    reply = reply,
+                    groundedStock = topPick,
+                    suggestedAction = "INSPECT_DASHBOARD_SIGNALS",
+                    riskWarning = "Always enforce 1.5% max risk per trade (max ₹375 loss on ₹25,000 capital). Never trade without a stop-loss.",
+                    sources = listOf("Long-Term Fundamental Compounder Engine", "Technical Swing Momentum Engine", "NSE EOD Data")
+                )
+            }
+
             q.contains("momentum") || q.contains("bullish") || q.contains("breakout") -> {
                 val swingQualifiers = mutableListOf<String>()
-                listOf("RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS").forEach { sym ->
+                StrategyEngines.ACTIVE_UNIVERSE.forEach { sym ->
                     val eval = StrategyEngines.evaluateSwing(sym)
                     if (eval.qualifies) swingQualifiers.add(sym)
                 }

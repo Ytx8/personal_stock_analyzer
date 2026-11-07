@@ -50,6 +50,15 @@ fun DashboardScreen(
                     }
                 },
                 actions = {
+                    FilledTonalButton(
+                        onClick = { viewModel.scanMarket() },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(end = 4.dp)
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Scan", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Scan Market", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                     IconButton(onClick = { viewModel.loadDashboard() }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
@@ -101,6 +110,7 @@ fun DashboardScreen(
                         onApprove = { viewModel.approveSignal(it) },
                         onReject = { viewModel.rejectSignal(it) },
                         onToggleKillSwitch = { viewModel.toggleEmergencyKillSwitch(it) },
+                        onScanMarket = { viewModel.scanMarket() },
                         onStockSelected = onStockSelected
                     )
                 }
@@ -116,6 +126,7 @@ fun DashboardContent(
     onApprove: (String) -> Unit,
     onReject: (String) -> Unit,
     onToggleKillSwitch: (Boolean) -> Unit,
+    onScanMarket: () -> Unit = {},
     onStockSelected: (String) -> Unit = {}
 ) {
     LazyColumn(
@@ -205,7 +216,7 @@ fun DashboardContent(
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
@@ -274,16 +285,19 @@ fun DashboardContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "AI TRADING SIGNALS (${data.activeSignals.size})",
+                    "AI PURCHASE SIGNALS (${data.activeSignals.size})",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
-                Text(
-                    "Human Approval Required",
-                    fontSize = 11.sp,
-                    color = WarningAmber
-                )
+                TextButton(
+                    onClick = onScanMarket,
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Scan", modifier = Modifier.size(13.dp), tint = AccentBlue)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Auto-Scan Now", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue)
+                }
             }
         }
 
@@ -293,8 +307,17 @@ fun DashboardContent(
                     colors = CardDefaults.cardColors(containerColor = DarkSurface),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(modifier = Modifier.padding(24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("No active signals right now. AI agents scanning market...", color = Color.Gray, fontSize = 13.sp)
+                    Column(
+                        modifier = Modifier.padding(20.dp).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("No active signals right now.", color = Color.Gray, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        FilledTonalButton(onClick = onScanMarket) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Scan 35+ Top Indian Stocks", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }

@@ -85,6 +85,39 @@ class DashboardViewModel(
         }
     }
 
+    fun scanMarket() {
+        scope.launch {
+            val current = _uiState.value
+            if (current is DashboardUiState.Success) {
+                _uiState.value = current.copy(
+                    isRefreshing = true,
+                    bannerMessage = "Scanning 35+ top stocks for high-growth & swing setups..."
+                )
+            } else {
+                _uiState.value = DashboardUiState.Loading
+            }
+
+            try {
+                apiClient.triggerScan()
+                val refreshed = apiClient.getDashboard()
+                _uiState.value = DashboardUiState.Success(
+                    data = refreshed,
+                    isRefreshing = false,
+                    bannerMessage = "Market scan complete! Found ${refreshed.activeSignals.size} active purchase recommendations."
+                )
+            } catch (e: Exception) {
+                if (current is DashboardUiState.Success) {
+                    _uiState.value = current.copy(
+                        isRefreshing = false,
+                        bannerMessage = "Scan error: ${e.message}"
+                    )
+                } else {
+                    _uiState.value = DashboardUiState.Error(message = "Market scan failed: ${e.message}")
+                }
+            }
+        }
+    }
+
     fun clearBanner() {
         val current = _uiState.value
         if (current is DashboardUiState.Success) {

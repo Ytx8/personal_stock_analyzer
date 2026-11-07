@@ -1,7 +1,14 @@
 package com.personaltrade.backend.intelligence
 
 import com.personaltrade.backend.data.MarketDataProvider
+import com.personaltrade.backend.db.DatabaseFactory
+import com.personaltrade.backend.db.TradingSignalsTable
 import com.personaltrade.backend.domain.models.*
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.selectAll
+import java.math.BigDecimal
 import java.util.UUID
 
 data class StrategyEvaluationResult(
@@ -216,14 +223,15 @@ object StrategyEngines {
         )
     }
 
+    val ACTIVE_UNIVERSE = MarketDataProvider.getAllSupportedSymbols()
+
     /**
      * Runs full multi-strategy scan across the active universe.
      */
     suspend fun runUniverseScan(): List<TradingSignal> {
-        val universe = listOf("RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS")
         val generated = mutableListOf<TradingSignal>()
 
-        for (sym in universe) {
+        for (sym in ACTIVE_UNIVERSE) {
             val swing = evaluateSwing(sym)
             if (swing.qualifies && swing.signal != null) {
                 generated.add(swing.signal)
@@ -241,5 +249,44 @@ object StrategyEngines {
         }
 
         return generated
+    }
+
+    suspend fun runAndPersistUniverseScan(): Int {
+        val generatedSignals = runUniverseScan()
+        var insertedCount = 0
+
+        DatabaseFactory.dbQuery {
+            generatedSignals.forEach { sig ->
+                val exists = TradingSignalsTable.selectAll()
+                    .where {
+                        (TradingSignalsTable.symbol eq sig.symbol) and
+                        (TradingSignalsTable.strategy eq sig.strategy.name) and
+                        (TradingSignalsTable.status eq SignalStatus.ACTIVE.name)
+                    }
+                    .count() > 0
+
+                if (!exists) {
+                    TradingSignalsTable.insert {
+                        it[id] = sig.id
+                        it[symbol] = sig.symbol
+                        it[strategy] = sig.strategy.name
+                        it[direction] = sig.direction.name
+                        it[cmp] = BigDecimal.valueOf(sig.cmp)
+                        it[suggestedEntry] = BigDecimal.valueOf(sig.suggestedEntry)
+                        it[stopLoss] = BigDecimal.valueOf(sig.stopLoss)
+                        it[targetPrice] = BigDecimal.valueOf(sig.targetPrice)
+                        it[riskRewardRatio] = BigDecimal.valueOf(sig.riskRewardRatio)
+                        it[confidenceScore] = BigDecimal.valueOf(sig.confidenceScore)
+                        it[status] = sig.status.name
+                        it[agentReasoning] = sig.agentReasoning
+                        it[supportingIndicators] = sig.supportingIndicators.entries.joinToString(",") { entry -> "${entry.key}:${entry.value}" }
+                        it[dataTimestamp] = sig.dataTimestamp
+                        it[createdAt] = sig.createdAt
+                    }
+                    insertedCount++
+                }
+            }
+        }
+        return insertedCount
     }
 }

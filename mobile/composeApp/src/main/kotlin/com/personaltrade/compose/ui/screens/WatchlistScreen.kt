@@ -98,7 +98,14 @@ fun WatchlistContent(
     onAdd: (String) -> Unit,
     onRemove: (String) -> Unit
 ) {
-    val nsePool = listOf("RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS")
+    val nsePool = listOf(
+        "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS",
+        "BHARTIARTL", "LT", "SBIN", "BAJFINANCE", "TITAN", "SUNPHARMA",
+        "TRENT", "HAL", "BEL", "NTPC", "POWERGRID", "ONGC",
+        "M&M", "COALINDIA", "ASIANPAINT", "ITC", "AXISBANK", "KOTAKBANK",
+        "MARUTI", "HCLTECH", "ULTRACEMCO", "WIPRO", "JSWSTEEL", "NESTLEIND",
+        "DIVISLAB", "ZOMATO", "VBL", "JIOFIN", "BAJAJ-AUTO"
+    )
     val watchedSymbols = state.items.map { it.symbol }.toSet()
     val availableToAdd = nsePool.filter { it !in watchedSymbols }
 

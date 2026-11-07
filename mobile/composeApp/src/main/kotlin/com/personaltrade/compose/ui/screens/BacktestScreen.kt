@@ -27,7 +27,11 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val state = uiState as? BacktestUiState.Config ?: return
 
-    val stocks = listOf("RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS")
+    val stocks = listOf(
+        "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "TATAMOTORS",
+        "BHARTIARTL", "LT", "SBIN", "BAJFINANCE", "TITAN", "SUNPHARMA",
+        "TRENT", "HAL", "BEL", "ITC", "M&M", "HCLTECH", "MARUTI", "ZOMATO"
+    )
     val strategies = listOf("SWING", "LONG_TERM", "INTRADAY")
 
     var selectedSym by remember { mutableStateOf(state.selectedSymbol) }

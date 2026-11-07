@@ -1,0 +1,102 @@
+package com.personaltrade.shared.data
+
+import com.personaltrade.shared.domain.*
+import io.ktor.client.*
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.http.*
+
+expect fun createPlatformHttpClient(): HttpClient
+
+class StockApiClient(
+    private val preferredBaseUrl: String? = null
+) {
+    private val client: HttpClient = createPlatformHttpClient()
+
+    // Host candidates to automatically resolve whether running on Wi-Fi server, USB, or Emulator:
+    private val candidateUrls: List<String> = listOfNotNull(
+        preferredBaseUrl,
+        "http://192.168.0.249:8085",   // Mac's Wi-Fi LAN IP (Wireless network server)
+        "http://127.0.0.1:8085",      // Localhost over USB cable
+        "http://10.0.2.2:8085"        // Android Studio Emulator loopback
+    ).distinct()
+
+    private var activeBaseUrl: String = preferredBaseUrl ?: candidateUrls.first()
+
+    private suspend fun <T> executeWithFallback(action: suspend (String) -> T): T {
+        try {
+            return action(activeBaseUrl)
+        } catch (initialEx: Exception) {
+            // If primary candidate fails or times out, try remaining candidates
+            for (candidate in candidateUrls) {
+                if (candidate == activeBaseUrl) continue
+                try {
+                    val result = action(candidate)
+                    activeBaseUrl = candidate // Cached working host
+                    return result
+                } catch (_: Exception) {
+                    // Try next candidate
+                }
+            }
+            throw initialEx
+        }
+    }
+
+    suspend fun getDashboard(): SharedDashboardData = executeWithFallback { baseUrl ->
+        client.get("$baseUrl/api/v1/dashboard") {
+            contentType(ContentType.Application.Json)
+        }.body()
+    }
+
+    suspend fun getSignals(): List<SharedTradingSignal> = executeWithFallback { baseUrl ->
+        client.get("$baseUrl/api/v1/signals") {
+            contentType(ContentType.Application.Json)
+        }.body()
+    }
+
+    suspend fun actOnSignal(signalId: String, action: String): Boolean = executeWithFallback { baseUrl ->
+        val response = client.post("$baseUrl/api/v1/signals/action") {
+            contentType(ContentType.Application.Json)
+            setBody(SharedSignalActionRequest(signalId = signalId, action = action))
+        }
+        response.status.isSuccess()
+    }
+
+    suspend fun toggleKillSwitch(activate: Boolean): Boolean = executeWithFallback { baseUrl ->
+        val response = client.post("$baseUrl/api/v1/risk/kill-switch") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("activate" to activate))
+        }
+        response.status.isSuccess()
+    }
+
+    suspend fun getWatchlist(): List<SharedWatchlistItem> = executeWithFallback { baseUrl ->
+        client.get("$baseUrl/api/v1/watchlist") {
+            contentType(ContentType.Application.Json)
+        }.body()
+    }
+
+    suspend fun addToWatchlist(symbol: String, notes: String? = null): List<SharedWatchlistItem> = executeWithFallback { baseUrl ->
+        client.post("$baseUrl/api/v1/watchlist") {
+            contentType(ContentType.Application.Json)
+            setBody(SharedAddWatchlistRequest(symbol = symbol, notes = notes))
+        }.body()
+    }
+
+    suspend fun removeFromWatchlist(symbol: String): Boolean = executeWithFallback { baseUrl ->
+        val response = client.delete("$baseUrl/api/v1/watchlist/$symbol")
+        response.status.isSuccess()
+    }
+
+    suspend fun getStockDetails(symbol: String): SharedStockDetails = executeWithFallback { baseUrl ->
+        client.get("$baseUrl/api/v1/stocks/$symbol") {
+            contentType(ContentType.Application.Json)
+        }.body()
+    }
+
+    suspend fun getCandles(symbol: String, timeframe: String = "1M"): List<SharedCandle> = executeWithFallback { baseUrl ->
+        client.get("$baseUrl/api/v1/stocks/$symbol/candles?timeframe=$timeframe") {
+            contentType(ContentType.Application.Json)
+        }.body()
+    }
+}

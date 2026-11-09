@@ -1,0 +1,9 @@
+.git
+.gradle
+.idea
+build
+backend/build
+mobile
+ai_service
+*.apk
+*.log

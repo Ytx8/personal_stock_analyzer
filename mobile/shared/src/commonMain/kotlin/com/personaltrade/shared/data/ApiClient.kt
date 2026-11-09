@@ -11,15 +11,22 @@ expect fun createPlatformHttpClient(): HttpClient
 class StockApiClient(
     private val preferredBaseUrl: String? = null
 ) {
+    companion object {
+        var customCloudUrl: String? = null
+    }
+
     private val client: HttpClient = createPlatformHttpClient()
 
-    // Host candidates to automatically resolve whether running on Wi-Fi server, USB, or Emulator:
-    private val candidateUrls: List<String> = listOfNotNull(
-        preferredBaseUrl,
-        "http://192.168.0.249:8085",   // Mac's Wi-Fi LAN IP (Wireless network server)
-        "http://127.0.0.1:8085",      // Localhost over USB cable
-        "http://10.0.2.2:8085"        // Android Studio Emulator loopback
-    ).distinct()
+    // Host candidates to automatically resolve whether running on Render cloud, Wi-Fi server, USB, or Emulator:
+    private val candidateUrls: List<String>
+        get() = listOfNotNull(
+            preferredBaseUrl,
+            customCloudUrl,
+            "https://personal-stock-analyzer.onrender.com", // Default Render deployment URL
+            "http://192.168.0.249:8085",                     // Mac's Wi-Fi LAN IP (Local wireless server)
+            "http://127.0.0.1:8085",                        // Localhost over USB cable
+            "http://10.0.2.2:8085"                          // Android Studio Emulator loopback
+        ).distinct()
 
     private var activeBaseUrl: String = preferredBaseUrl ?: candidateUrls.first()
 

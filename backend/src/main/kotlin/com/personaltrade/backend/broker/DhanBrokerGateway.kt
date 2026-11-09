@@ -21,7 +21,7 @@ class DhanBrokerGateway(
     private val logger = LoggerFactory.getLogger(DhanBrokerGateway::class.java)
     override val name: String = if (isLive) "DhanLiveBrokerGateway" else "DhanSandboxGateway"
 
-    private val baseUrl = if (isLive) "https://api.dhan.co/v2" else "https://api.dhan.co/v2"
+    private val baseUrl = "https://api.dhan.co/v2"
 
     override suspend fun getPortfolio(): Portfolio {
         try {

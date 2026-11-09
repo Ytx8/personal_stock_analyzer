@@ -76,11 +76,49 @@ object MarketDataProvider {
 
     fun getAllSupportedSymbols(): List<String> = baseStockProfiles.keys.toList()
 
-    fun getStockProfile(symbol: String): StockProfile? = baseStockProfiles[symbol.uppercase()]
+    fun getStockProfile(symbol: String): StockProfile = baseStockProfiles[symbol.uppercase()] ?: generateDynamicProfile(symbol)
 
-    suspend fun getStockDetails(symbol: String): StockDetails? {
+    private fun generateDynamicProfile(symbol: String): StockProfile {
         val sym = symbol.uppercase()
-        val profile = baseStockProfiles[sym] ?: return null
+        val hash = kotlin.math.abs(sym.hashCode())
+        val baseCmp = 150.0 + (hash % 3500)
+        val dayLow = Math.round((baseCmp * 0.985) * 100.0) / 100.0
+        val dayHigh = Math.round((baseCmp * 1.018) * 100.0) / 100.0
+        val yrLow = Math.round((baseCmp * 0.68) * 100.0) / 100.0
+        val yrHigh = Math.round((baseCmp * 1.38) * 100.0) / 100.0
+        val pe = 12.0 + (hash % 35)
+        val mcap = 15000.0 + (hash % 450000)
+        val roce = 14.0 + (hash % 24)
+        val roe = 12.0 + (hash % 20)
+        val de = Math.round(((hash % 12) / 10.0) * 10.0) / 10.0
+        val ema20 = Math.round((baseCmp * 0.99) * 100.0) / 100.0
+        val ema50 = Math.round((baseCmp * 0.975) * 100.0) / 100.0
+        val rsi = 46.0 + (hash % 22)
+
+        return StockProfile(
+            companyName = "$sym India Ltd",
+            sector = "Diversified Equities",
+            industry = "Indian Equities",
+            cmp = baseCmp,
+            dayHigh = dayHigh,
+            dayLow = dayLow,
+            yearHigh = yrHigh,
+            yearLow = yrLow,
+            peRatio = pe,
+            marketCapCr = mcap,
+            roce = roce,
+            roe = roe,
+            debtToEquity = de,
+            ema20 = ema20,
+            ema50 = ema50,
+            rsi14 = rsi,
+            macdStatus = if (rsi > 54.0) "BULLISH_MOMENTUM" else "CONSOLIDATING"
+        )
+    }
+
+    suspend fun getStockDetails(symbol: String): StockDetails {
+        val sym = symbol.uppercase()
+        val profile = baseStockProfiles[sym] ?: generateDynamicProfile(sym)
 
         val isWatched = DatabaseFactory.dbQuery {
             WatchlistsTable.selectAll().where { WatchlistsTable.symbol eq sym }.count() > 0
@@ -120,7 +158,7 @@ object MarketDataProvider {
 
     suspend fun getCandles(symbol: String, timeframe: String): List<Candle> {
         val sym = symbol.uppercase()
-        val profile = baseStockProfiles[sym] ?: baseStockProfiles["RELIANCE"]!!
+        val profile = baseStockProfiles[sym] ?: generateDynamicProfile(sym)
 
         val count = when (timeframe.uppercase()) {
             "1D" -> 40      // 40 5-min/15-min bars for intraday

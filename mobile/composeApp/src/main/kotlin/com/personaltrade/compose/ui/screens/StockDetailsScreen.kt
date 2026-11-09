@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personaltrade.compose.ui.components.InteractivePriceChart
@@ -43,7 +46,7 @@ fun StockDetailsScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -79,9 +82,22 @@ fun StockDetailsScreen(
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Error Loading Stock", fontWeight = FontWeight.Bold, color = BearishRed)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(state.message, color = Color.Gray, fontSize = 13.sp)
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = WarningAmber,
+                            modifier = Modifier.size(44.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Stock Data Unavailable", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(state.message, color = Color.Gray, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        Spacer(modifier = Modifier.height(18.dp))
+                        FilledTonalButton(onClick = { viewModel.loadStock(viewModel.currentStockSymbol) }) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Retry Connection", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
                 is StockDetailsUiState.Success -> {
@@ -148,6 +164,8 @@ fun StockDetailsContent(
                     )
 
                     val isPos = details.change >= 0
+                    val sign = if (isPos) "+" else ""
+                    val formattedChange = "%,.2f".format(details.change)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -155,7 +173,7 @@ fun StockDetailsContent(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            "${if (isPos) "+" else ""}₹%,.2f (${details.changePercent}%)".format(details.change),
+                            "$sign₹$formattedChange (${details.changePercent}%)",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isPos) BullishGreen else BearishRed

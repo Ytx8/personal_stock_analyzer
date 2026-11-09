@@ -12,11 +12,7 @@ fun Route.stockRoutes() {
                 ?: return@get call.respond(HttpStatusCode.BadRequest, "Missing symbol parameter")
 
             val details = MarketDataProvider.getStockDetails(symbol)
-            if (details != null) {
-                call.respond(details)
-            } else {
-                call.respond(HttpStatusCode.NotFound, mapOf("error" to "Stock details not found for $symbol"))
-            }
+            call.respond(details)
         }
 
         get("/{symbol}/candles") {

@@ -27,7 +27,7 @@ class MarketDataProviderTest {
     fun `test getStockDetails returns valid fundamentals and technicals`() = runBlocking {
         val details = MarketDataProvider.getStockDetails("RELIANCE")
         assertNotNull(details)
-        assertEquals("RELIANCE", details!!.symbol)
+        assertEquals("RELIANCE", details.symbol)
         assertTrue(details.cmp > 0.0)
         assertTrue(details.peRatio > 0.0)
         assertTrue(details.roce > 0.0)

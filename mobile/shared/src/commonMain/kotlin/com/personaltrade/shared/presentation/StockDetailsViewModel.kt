@@ -30,26 +30,37 @@ class StockDetailsViewModel(
     val uiState: StateFlow<StockDetailsUiState> = _uiState.asStateFlow()
 
     private var currentSymbol: String = "RELIANCE"
+    val currentStockSymbol: String get() = currentSymbol
 
     fun loadStock(symbol: String, timeframe: String = "1M") {
         currentSymbol = symbol.uppercase()
         scope.launch {
             _uiState.value = StockDetailsUiState.Loading
             try {
-                val detailsDeferred = async { apiClient.getStockDetails(currentSymbol) }
-                val candlesDeferred = async { apiClient.getCandles(currentSymbol, timeframe) }
+                supervisorScope {
+                    val detailsDeferred = async { apiClient.getStockDetails(currentSymbol) }
+                    val candlesDeferred = async {
+                        try {
+                            apiClient.getCandles(currentSymbol, timeframe)
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
+                    }
 
-                val details = detailsDeferred.await()
-                val candles = candlesDeferred.await()
+                    val details = detailsDeferred.await()
+                    val candles = candlesDeferred.await()
 
-                _uiState.value = StockDetailsUiState.Success(
-                    details = details,
-                    candles = candles,
-                    selectedTimeframe = timeframe,
-                    isWatched = details.isWatched
-                )
+                    _uiState.value = StockDetailsUiState.Success(
+                        details = details,
+                        candles = candles,
+                        selectedTimeframe = timeframe,
+                        isWatched = details.isWatched
+                    )
+                }
             } catch (e: Exception) {
-                _uiState.value = StockDetailsUiState.Error(e.message ?: "Failed to load stock details")
+                _uiState.value = StockDetailsUiState.Error(
+                    e.message ?: "Failed to load stock details. Please check connection."
+                )
             }
         }
     }

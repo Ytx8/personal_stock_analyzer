@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var totalEquity: Double = 25000.00
-    @State private var cashBalance: Double = 25000.00
+    @State private var totalEquity: Double = 100000.00
+    @State private var cashBalance: Double = 100000.00
     @State private var killSwitchActive: Bool = false
     
     var body: some View {

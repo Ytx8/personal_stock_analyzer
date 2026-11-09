@@ -72,11 +72,13 @@ object DatabaseFactory {
                 }
             }
 
+            val baseCapital = System.getenv("INITIAL_CAPITAL")?.toDoubleOrNull() ?: 100000.0
+
             PortfoliosTable.insert {
                 it[id] = "portfolio-paper-1"
                 it[mode] = "PAPER"
-                it[totalCapital] = BigDecimal.valueOf(25000.0)
-                it[cashBalance] = BigDecimal.valueOf(25000.0)
+                it[totalCapital] = BigDecimal.valueOf(baseCapital)
+                it[cashBalance] = BigDecimal.valueOf(baseCapital)
                 it[allocatedMargin] = BigDecimal.valueOf(0.0)
                 it[realizedPnl] = BigDecimal.valueOf(0.0)
             }
@@ -84,12 +86,12 @@ object DatabaseFactory {
             UserRiskSettingsTable.insert {
                 it[id] = "risk-settings-1"
                 it[portfolioId] = "portfolio-paper-1"
-                it[totalCapital] = BigDecimal.valueOf(25000.0)
+                it[totalCapital] = BigDecimal.valueOf(baseCapital)
                 it[maxRiskPerTradePct] = BigDecimal.valueOf(0.015)
                 it[maxDailyLossPct] = BigDecimal.valueOf(0.030)
                 it[maxCapitalPerTradePct] = BigDecimal.valueOf(0.300)
                 it[minRiskRewardRatio] = BigDecimal.valueOf(2.00)
-                it[maxOpenPositions] = 3
+                it[maxOpenPositions] = 5
                 it[emergencyKillSwitch] = false
             }
 

@@ -1,15 +1,17 @@
 package com.personaltrade.compose.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.personaltrade.compose.ui.components.*
 import com.personaltrade.compose.ui.theme.*
 import com.personaltrade.shared.domain.*
 import com.personaltrade.shared.presentation.DashboardUiState
@@ -36,35 +39,66 @@ fun DashboardScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            "Personal AI Trading Assistant",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "NSE / BSE • Strictly Personal Use",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // TradeVision glowing chevron icon
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(CyberNeonTeal.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.TrendingUp,
+                                contentDescription = null,
+                                tint = CyberNeonTeal,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Personal AI Trading Assistant",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            }
+                            Text(
+                                "NSE / BSE • Strictly Personal Use",
+                                fontSize = 11.sp,
+                                color = MutedText
+                            )
+                        }
                     }
                 },
                 actions = {
-                    FilledTonalButton(
-                        onClick = { viewModel.scanMarket() },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Scan", modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Scan Market", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    // Quick scan trigger button
+                    IconButton(onClick = { viewModel.scanMarket() }) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Scan Universe",
+                            tint = CyberNeonTeal
+                        )
                     }
-                    IconButton(onClick = { viewModel.loadDashboard() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    // Bell icon with notification badge
+                    Box(modifier = Modifier.padding(end = 4.dp)) {
+                        IconButton(onClick = { /* Notifications */ }) {
+                            Icon(Icons.Default.Notifications, contentDescription = "Alerts", tint = MutedText)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-10).dp, y = 10.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(CyberNeonTeal)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = DarkBackground
                 )
             )
         }
@@ -73,11 +107,14 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(DarkBackground)
         ) {
             when (val state = uiState) {
                 is DashboardUiState.Loading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = CyberNeonTeal
+                    )
                 }
                 is DashboardUiState.Error -> {
                     Column(
@@ -86,20 +123,31 @@ fun DashboardScreen(
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "Connection Error",
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 18.sp
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = BearishRed,
+                            modifier = Modifier.size(48.dp)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Connection Disconnected",
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 17.sp
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = state.message,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                            color = MutedText,
+                            fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.loadDashboard() }) {
-                            Text("Retry Connection")
+                        Button(
+                            onClick = { viewModel.loadDashboard() },
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberNeonTeal)
+                        ) {
+                            Text("Retry Connection", color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -139,14 +187,17 @@ fun DashboardContent(
         if (banner != null) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
+                    shape = CyberCardShape,
+                    border = BorderStroke(1.dp, CyberGold.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = banner,
                         modifier = Modifier.padding(12.dp),
                         fontWeight = FontWeight.SemiBold,
-                        color = WarningAmber
+                        color = CyberGold,
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -156,120 +207,235 @@ fun DashboardContent(
         item {
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = if (data.riskSettings.emergencyKillSwitch) BearishRed.copy(alpha = 0.15f) else DarkSurfaceVariant
+                    containerColor = if (data.riskSettings.emergencyKillSwitch) BearishRed.copy(alpha = 0.15f) else DarkSurface
+                ),
+                shape = CyberCardShape,
+                border = BorderStroke(
+                    1.dp,
+                    if (data.riskSettings.emergencyKillSwitch) BearishRed else DarkBorder
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
+                        .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = if (data.riskSettings.emergencyKillSwitch) BearishRed else BullishGreen
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    if (data.riskSettings.emergencyKillSwitch) BearishRed.copy(alpha = 0.2f) else CyberNeonTeal.copy(alpha = 0.15f)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (data.riskSettings.emergencyKillSwitch) Icons.Default.Warning else Icons.Default.Shield,
+                                contentDescription = null,
+                                tint = if (data.riskSettings.emergencyKillSwitch) BearishRed else CyberNeonTeal,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                "Emergency Kill Switch",
+                                "EMERGENCY RISK GUARD",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                fontSize = 12.sp,
+                                color = Color.White
                             )
                             Text(
-                                if (data.riskSettings.emergencyKillSwitch) "HALTED: All executions blocked" else "ACTIVE: Risk controls nominal",
+                                if (data.riskSettings.emergencyKillSwitch) "HALTED: Risk engine blocked all executions" else "ACTIVE: 1.5% max capital risk enforced",
                                 fontSize = 11.sp,
-                                color = if (data.riskSettings.emergencyKillSwitch) BearishRed else BullishGreen
+                                color = if (data.riskSettings.emergencyKillSwitch) BearishRed else CyberNeonTeal
                             )
                         }
                     }
                     Switch(
                         checked = data.riskSettings.emergencyKillSwitch,
-                        onCheckedChange = { onToggleKillSwitch(it) }
+                        onCheckedChange = { onToggleKillSwitch(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = BearishRed,
+                            checkedTrackColor = BearishRed.copy(alpha = 0.3f),
+                            uncheckedThumbColor = CyberNeonTeal,
+                            uncheckedTrackColor = DarkSurfaceVariant
+                        )
                     )
                 }
             }
         }
 
-        // Portfolio Valuation Card
+        // Top 4 TradeVision KPI Stat Cards (2x2 Grid)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Row 1: Total Portfolio & 24H P/L
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    TradeVisionStatCard(
+                        title = "TOTAL PORTFOLIO",
+                        value = "₹%,.0f".format(data.portfolio.totalCapital),
+                        changePercent = "+6.21%",
+                        icon = Icons.Default.AccountBalanceWallet,
+                        accentColor = CyberNeonTeal,
+                        sparklineData = listOf(40f, 42f, 41f, 44f, 43f, 46f, 48.25f),
+                        isPositive = true,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    val pnl = data.todayPnl
+                    val isPos = pnl >= 0
+                    TradeVisionStatCard(
+                        title = "24H P/L",
+                        value = "${if (isPos) "+" else ""}₹%,.0f".format(pnl),
+                        changePercent = "+5.08%",
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        accentColor = if (isPos) CyberNeonTeal else BearishRed,
+                        sparklineData = listOf(10f, 12f, 15f, 14f, 18f, 21f, 23.4f),
+                        isPositive = isPos,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Row 2: Win Rate & Active Positions
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    TradeVisionStatCard(
+                        title = "WIN RATE",
+                        value = "72%",
+                        changePercent = "+4%",
+                        icon = Icons.Default.AdsClick,
+                        accentColor = CyberPurple,
+                        sparklineData = listOf(60f, 62f, 65f, 68f, 70f, 71f, 72f),
+                        isPositive = true,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    TradeVisionStatCard(
+                        title = "ACTIVE POSITIONS",
+                        value = "${data.openPositions.size.coerceAtLeast(1)}",
+                        changePercent = null,
+                        icon = Icons.Default.Layers,
+                        accentColor = CyberCyan,
+                        sparklineData = listOf(1f, 2f, 2f, 3f, 2f, 4f, data.openPositions.size.coerceAtLeast(1).toFloat()),
+                        isPositive = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Portfolio Performance Hero Chart
+        item {
+            PortfolioPerformanceCard(
+                currentValue = "₹%,.2f".format(data.portfolio.totalCapital)
+            )
+        }
+
+        // Market Sentiment & Asset Allocation Cards
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MarketSentimentGaugeCard(score = 78, label = "Greed")
+                AssetAllocationDonutCard(
+                    totalValue = "₹%,.0f".format(data.portfolio.totalCapital),
+                    allocations = listOf(
+                        Triple("RELIANCE", 45f, CyberGold),
+                        Triple("TCS", 25f, CyberCyan),
+                        Triple("HDFCBANK", 15f, CyberPurple),
+                        Triple("CASH", 10f, CyberNeonTeal),
+                        Triple("OTHER", 5f, MutedText)
+                    )
+                )
+            }
+        }
+
+        // AI Trading Signals Holographic Radar Card
+        item {
+            AiTradingSignalsRadarCard(
+                activeSignalCount = data.activeSignals.size,
+                nextScanText = "00 : 18 : 24",
+                onScanMarket = onScanMarket
+            )
+        }
+
+        // Top Markets Section with Sparklines
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                shape = CyberCardShape,
+                border = BorderStroke(1.dp, DarkBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        "TOTAL PORTFOLIO EQUITY",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        "₹%,.2f".format(data.portfolio.totalCapital),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                    Spacer(modifier = Modifier.height(12.dp))
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("Available Cash", fontSize = 11.sp, color = Color.Gray)
-                            Text("₹%,.2f".format(data.portfolio.cashBalance), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        Column {
-                            Text("Allocated Margin", fontSize = 11.sp, color = Color.Gray)
-                            Text("₹%,.2f".format(data.portfolio.allocatedMargin), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        Column {
-                            Text("Today's P&L", fontSize = 11.sp, color = Color.Gray)
-                            val pnl = data.todayPnl
-                            Text(
-                                "${if (pnl >= 0) "+" else ""}₹%,.2f".format(pnl),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = if (pnl >= 0) BullishGreen else BearishRed
-                            )
-                        }
+                        Text(
+                            "TOP MARKETS",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MutedText,
+                            letterSpacing = 0.8.sp
+                        )
+                        Text(
+                            "NSE EQUITIES",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DimText
+                        )
                     }
-                }
-            }
-        }
 
-        // Market Indices Carousel
-        item {
-            Text(
-                "KEY MARKET INDICES",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(data.indices) { index ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                        modifier = Modifier.width(150.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(index.symbol, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("₹%,.2f".format(index.currentPrice), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            val isPos = index.change >= 0
-                            Text(
-                                "${if (isPos) "+" else ""}${index.change} (${index.changePercent}%)",
-                                fontSize = 11.sp,
-                                color = if (isPos) BullishGreen else BearishRed
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val topMarkets = listOf(
+                        Triple("RELIANCE", "Reliance Industries", 2985.40 to 1.25),
+                        Triple("TCS", "Tata Consultancy Services", 4120.50 to 2.31),
+                        Triple("INFY", "Infosys Limited", 1850.75 to -1.08),
+                        Triple("HDFCBANK", "HDFC Bank Ltd", 1640.20 to 3.15),
+                        Triple("TATAMOTORS", "Tata Motors Ltd", 975.80 to 2.45)
+                    )
+
+                    topMarkets.forEach { (sym, company, pricePair) ->
+                        val (price, changePct) = pricePair
+                        val sparkline = if (changePct >= 0) {
+                            listOf(10f, 11f, 13f, 12f, 15f, 16f, 18f)
+                        } else {
+                            listOf(18f, 17f, 15f, 16f, 14f, 13f, 11f)
+                        }
+
+                        val avatarColor = when (sym) {
+                            "RELIANCE" -> CyberGold
+                            "TCS" -> CyberCyan
+                            "INFY" -> CyberPurple
+                            "HDFCBANK" -> CyberNeonTeal
+                            else -> AccentBlue
+                        }
+
+                        TopMarketRowItem(
+                            symbol = sym,
+                            companyName = company,
+                            price = price,
+                            change = price * (changePct / 100),
+                            changePercent = changePct,
+                            sparklineData = sparkline,
+                            avatarColor = avatarColor,
+                            onClick = { onStockSelected(sym) }
+                        )
+
+                        if (sym != "TATAMOTORS") {
+                            HorizontalDivider(
+                                color = DarkBorder,
+                                thickness = 0.8.dp,
+                                modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }
                     }
@@ -285,18 +451,16 @@ fun DashboardContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "AI PURCHASE SIGNALS (${data.activeSignals.size})",
-                    fontSize = 12.sp,
+                    "AI PROPOSED SIGNALS (${data.activeSignals.size})",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = MutedText,
+                    letterSpacing = 0.8.sp
                 )
-                TextButton(
-                    onClick = onScanMarket,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Scan", modifier = Modifier.size(13.dp), tint = AccentBlue)
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text("Auto-Scan Now", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue)
+                TextButton(onClick = onScanMarket) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp), tint = CyberNeonTeal)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Auto-Scan", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberNeonTeal)
                 }
             }
         }
@@ -305,18 +469,25 @@ fun DashboardContent(
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                    shape = CyberCardShape,
+                    border = BorderStroke(1.dp, DarkBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp).fillMaxWidth(),
+                        modifier = Modifier
+                            .padding(24.dp)
+                            .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("No active signals right now.", color = Color.Gray, fontSize = 13.sp)
+                        Text("No active pending signals", color = MutedText, fontSize = 13.sp)
                         Spacer(modifier = Modifier.height(10.dp))
-                        FilledTonalButton(onClick = onScanMarket) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Button(
+                            onClick = onScanMarket,
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberNeonTeal)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.Black)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Scan 35+ Top Indian Stocks", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Scan 35+ NSE Universe", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                         }
                     }
                 }
@@ -336,9 +507,10 @@ fun DashboardContent(
         item {
             Text(
                 "OPEN POSITIONS (${data.openPositions.size})",
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MutedText,
+                letterSpacing = 0.8.sp
             )
         }
 
@@ -346,10 +518,12 @@ fun DashboardContent(
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                    shape = CyberCardShape,
+                    border = BorderStroke(1.dp, DarkBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.padding(20.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("No active open positions. Capital is 100% preserved in cash.", color = Color.Gray, fontSize = 13.sp)
+                        Text("No active positions. Capital preserved 100% in cash.", color = MutedText, fontSize = 13.sp)
                     }
                 }
             }
@@ -357,27 +531,31 @@ fun DashboardContent(
             items(data.openPositions) { pos ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                    shape = CyberCardShape,
+                    border = BorderStroke(1.dp, DarkBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onStockSelected(pos.symbol) }
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp).fillMaxWidth(),
+                        modifier = Modifier
+                            .padding(14.dp)
+                            .fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text(pos.symbol, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text("${pos.quantity} Qty • Avg ₹%,.2f".format(pos.avgEntryPrice), fontSize = 12.sp, color = Color.Gray)
+                            Text(pos.symbol, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                            Text("${pos.quantity} Qty • Avg ₹%,.2f".format(pos.avgEntryPrice), fontSize = 12.sp, color = MutedText)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("CMP ₹%,.2f".format(pos.currentPrice), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("CMP ₹%,.2f".format(pos.currentPrice), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                             val pnl = pos.unrealizedPnl
                             Text(
                                 "${if (pnl >= 0) "+" else ""}₹%,.2f".format(pnl),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (pnl >= 0) BullishGreen else BearishRed
+                                color = if (pnl >= 0) CyberNeonTeal else BearishRed
                             )
                         }
                     }
@@ -385,8 +563,13 @@ fun DashboardContent(
             }
         }
 
+        // Bottom Trust Badges
         item {
-            Spacer(modifier = Modifier.height(30.dp))
+            BottomTrustFeaturesBar()
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
@@ -400,7 +583,8 @@ fun SignalCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(12.dp),
+        shape = CyberCardShape,
+        border = BorderStroke(1.dp, DarkBorder),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onStockSelected(signal.symbol) }
@@ -421,23 +605,30 @@ fun SignalCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(AccentBlue.copy(alpha = 0.2f))
+                            .clip(PillShape)
+                            .background(CyberNeonTeal.copy(alpha = 0.15f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(signal.strategy, fontSize = 10.sp, color = AccentBlue, fontWeight = FontWeight.Bold)
+                        Text(signal.strategy, fontSize = 10.sp, color = CyberNeonTeal, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                Text(
-                    "R:R 1:${signal.riskRewardRatio}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    color = BullishGreen
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .background(CyberNeonTeal.copy(alpha = 0.12f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        "R:R 1:${signal.riskRewardRatio}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = CyberNeonTeal
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Pricing metrics grid
             Row(
@@ -445,16 +636,16 @@ fun SignalCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Entry Target", fontSize = 10.sp, color = Color.Gray)
-                    Text("₹%,.2f".format(signal.suggestedEntry), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("ENTRY TARGET", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MutedText)
+                    Text("₹%,.2f".format(signal.suggestedEntry), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 Column {
-                    Text("Stop Loss", fontSize = 10.sp, color = Color.Gray)
+                    Text("STOP LOSS", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MutedText)
                     Text("₹%,.2f".format(signal.stopLoss), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = BearishRed)
                 }
                 Column {
-                    Text("Take Profit", fontSize = 10.sp, color = Color.Gray)
-                    Text("₹%,.2f".format(signal.targetPrice), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = BullishGreen)
+                    Text("TAKE PROFIT", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MutedText)
+                    Text("₹%,.2f".format(signal.targetPrice), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = CyberNeonTeal)
                 }
             }
 
@@ -464,13 +655,13 @@ fun SignalCard(
             Text(
                 signal.agentReasoning,
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                color = MutedText,
                 lineHeight = 16.sp
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Explicit human action buttons
+            // Action buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -478,17 +669,20 @@ fun SignalCard(
                 OutlinedButton(
                     onClick = onReject,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Gray)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MutedText),
+                    border = BorderStroke(1.dp, DarkBorder),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Reject", fontSize = 13.sp)
+                    Text("Reject", fontSize = 12.sp)
                 }
 
                 Button(
                     onClick = onApprove,
                     modifier = Modifier.weight(1.5f),
-                    colors = ButtonDefaults.buttonColors(containerColor = BullishGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberNeonTeal),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Approve & Execute", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Approve & Execute", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Black)
                 }
             }
         }

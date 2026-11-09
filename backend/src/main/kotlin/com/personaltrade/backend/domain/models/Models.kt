@@ -92,12 +92,12 @@ data class Portfolio(
 data class UserRiskSettings(
     val id: String,
     val portfolioId: String,
-    val totalCapital: Double = 25000.0,
+    val totalCapital: Double = 100000.0,
     val maxRiskPerTradePct: Double = 0.015,     // 1.5% max risk per trade
     val maxDailyLossPct: Double = 0.030,        // 3.0% max loss per day
     val maxCapitalPerTradePct: Double = 0.30,   // 30% max allocation per stock
     val minRiskRewardRatio: Double = 2.0,       // 1:2 minimum R:R
-    val maxOpenPositions: Int = 3,              // max 3 simultaneous open positions
+    val maxOpenPositions: Int = 5,              // max 5 simultaneous open positions
     val emergencyKillSwitch: Boolean = false,   // Halts all trade executions immediately
     val updatedAt: Long = System.currentTimeMillis()
 )

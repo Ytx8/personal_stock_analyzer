@@ -36,10 +36,10 @@ def risk_management_node(state: AgentState) -> Dict[str, Any]:
     Agent 6: Risk Management Agent (Deterministic VETO Authority)
     Validates trade proposals against hard mathematical boundaries.
     """
-    total_capital = 25000.0  # Base capital
-    max_risk_pct = 0.015     # 1.5% max risk (₹375)
-    max_stock_alloc_pct = 0.30 # 30% max allocation in one stock (₹7,500)
-    min_rr_ratio = 2.0
+    total_capital = float(state.get("portfolio_capital", 100000.0))  # Dynamically sourced from active broker portfolio
+    max_risk_pct = float(state.get("max_risk_pct", 0.015))           # Configurable risk per trade (default 1.5%)
+    max_stock_alloc_pct = float(state.get("max_stock_alloc_pct", 0.30)) # Configurable allocation per stock (default 30%)
+    min_rr_ratio = float(state.get("min_rr_ratio", 2.0))
 
     validated: List[ValidatedTradeSignal] = []
     rejected: List[RejectedTradeSignal] = []

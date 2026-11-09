@@ -1,5 +1,6 @@
 package com.personaltrade.compose.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,20 +34,22 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
         "TRENT", "HAL", "BEL", "ITC", "M&M", "HCLTECH", "MARUTI", "ZOMATO"
     )
     val strategies = listOf("SWING", "LONG_TERM", "INTRADAY")
+    val capitalTiers = listOf(50000.0, 100000.0, 250000.0, 500000.0, 1000000.0)
 
     var selectedSym by remember { mutableStateOf(state.selectedSymbol) }
     var selectedStrat by remember { mutableStateOf(state.selectedStrategy) }
+    var selectedCap by remember { mutableStateOf(state.initialCapital) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Strategy Backtesting", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Realistic Slippage & Indian Tax Friction", fontSize = 11.sp, color = Color.Gray)
+                        Text("Strategy Backtesting", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color.White)
+                        Text("Realistic Slippage & Indian Tax Friction", fontSize = 11.sp, color = MutedText)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
             )
         }
     ) { padding ->
@@ -54,7 +57,7 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(DarkBackground)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -63,12 +66,13 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Card(
                     colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CyberCardShape,
+                    border = BorderStroke(1.dp, DarkBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("SELECT STOCK", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("SELECT EQUITY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MutedText, letterSpacing = 0.8.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(stocks) { sym ->
                                 val isSelected = (sym == selectedSym)
@@ -77,16 +81,20 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
                                     onClick = { selectedSym = sym },
                                     label = { Text(sym, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = Color.White
-                                    )
+                                        selectedContainerColor = CyberNeonTeal,
+                                        selectedLabelColor = Color.Black,
+                                        containerColor = DarkSurfaceVariant,
+                                        labelColor = Color.White
+                                    ),
+                                    border = BorderStroke(1.dp, if (isSelected) CyberNeonTeal else DarkBorder),
+                                    shape = PillShape
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("SELECT STRATEGY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text("SELECT STRATEGY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MutedText, letterSpacing = 0.8.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(strategies) { strat ->
                                 val isSelected = (strat == selectedStrat)
@@ -95,26 +103,61 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
                                     onClick = { selectedStrat = strat },
                                     label = { Text(strat, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = AccentBlue,
-                                        selectedLabelColor = Color.White
-                                    )
+                                        selectedContainerColor = CyberCyan,
+                                        selectedLabelColor = Color.Black,
+                                        containerColor = DarkSurfaceVariant,
+                                        labelColor = Color.White
+                                    ),
+                                    border = BorderStroke(1.dp, if (isSelected) CyberCyan else DarkBorder),
+                                    shape = PillShape
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text("SELECT PORTFOLIO CAPITAL", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MutedText, letterSpacing = 0.8.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(capitalTiers) { cap ->
+                                val isSelected = (cap == selectedCap)
+                                val label = when (cap) {
+                                    50000.0 -> "₹50,000"
+                                    100000.0 -> "₹1 Lakh"
+                                    250000.0 -> "₹2.5 Lakh"
+                                    500000.0 -> "₹5 Lakh"
+                                    1000000.0 -> "₹10 Lakh"
+                                    else -> "₹%,.0f".format(cap)
+                                }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { selectedCap = cap },
+                                    label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = CyberPurple,
+                                        selectedLabelColor = Color.Black,
+                                        containerColor = DarkSurfaceVariant,
+                                        labelColor = Color.White
+                                    ),
+                                    border = BorderStroke(1.dp, if (isSelected) CyberPurple else DarkBorder),
+                                    shape = PillShape
                                 )
                             }
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
-                            onClick = { viewModel.runBacktest(selectedSym, selectedStrat) },
+                            onClick = { viewModel.runBacktest(selectedSym, selectedStrat, selectedCap) },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.isRunning,
-                            colors = ButtonDefaults.buttonColors(containerColor = BullishGreen)
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberNeonTeal),
+                            shape = RoundedCornerShape(10.dp)
                         ) {
                             if (state.isRunning) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.Black)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Simulating Trades...")
+                                Text("Simulating Trades...", color = Color.Black, fontWeight = FontWeight.Bold)
                             } else {
-                                Text("Run Backtest Simulation", fontWeight = FontWeight.Bold)
+                                Text("Run Backtest Simulation", fontWeight = FontWeight.Bold, color = Color.Black)
                             }
                         }
                     }
@@ -131,9 +174,10 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
                 item {
                     Text(
                         "EXECUTED TRADES LEDGER (${report.trades.size})",
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Gray
+                        color = MutedText,
+                        letterSpacing = 0.8.sp
                     )
                 }
 
@@ -143,7 +187,7 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
             }
 
             item {
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
@@ -153,7 +197,8 @@ fun BacktestScreen(viewModel: BacktestViewModel) {
 fun BacktestReportOverview(report: SharedBacktestReport) {
     Card(
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(12.dp),
+        shape = CyberCardShape,
+        border = BorderStroke(1.dp, DarkBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -163,58 +208,64 @@ fun BacktestReportOverview(report: SharedBacktestReport) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("FINAL SIMULATED EQUITY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                    Text("₹%,.2f".format(report.finalEquity), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Text("FINAL SIMULATED EQUITY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MutedText)
+                    Text("₹%,.2f".format(report.finalEquity), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                 }
 
                 val isProfitable = report.netProfit >= 0
+                val badgeColor = if (isProfitable) CyberNeonTeal else BearishRed
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (isProfitable) BullishGreen.copy(alpha = 0.2f) else BearishRed.copy(alpha = 0.2f))
+                        .clip(PillShape)
+                        .background(badgeColor.copy(alpha = 0.15f))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
                         "${if (isProfitable) "+" else ""}₹%,.2f (%+.2f%%)".format(report.netProfit, report.roiPercent),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isProfitable) BullishGreen else BearishRed
+                        color = badgeColor
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+            HorizontalDivider(color = DarkBorder)
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Metrics Grid
+            // Metrics row 1
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                StatMetric("Win Rate", "%.1f%%".format(report.winRatePercent), isHighlight = report.winRatePercent >= 50.0)
-                StatMetric("Profit Factor", "%.2f".format(report.profitFactor), isHighlight = report.profitFactor >= 1.5)
-                StatMetric("Sharpe Ratio", "%.2f".format(report.sharpeRatio), isHighlight = report.sharpeRatio >= 1.2)
+                MetricColumn("Total Trades", "${report.totalTrades}")
+                MetricColumn("Win Rate", "%.1f%%".format(report.winRatePercent), isHighlight = report.winRatePercent >= 50)
+                MetricColumn("Profit Factor", "%.2f".format(report.profitFactor), isHighlight = report.profitFactor > 1.5)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // Metrics row 2
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                StatMetric("Max Drawdown", "%.1f%%".format(report.maxDrawdownPercent), isNegative = report.maxDrawdownPercent > 10.0)
-                StatMetric("Trades", "${report.totalTrades} (${report.winningTrades}W / ${report.losingTrades}L)")
-                StatMetric("Taxes Paid", "₹%,.1f".format(report.totalChargesPaid))
+                MetricColumn("Max Drawdown", "%.1f%%".format(report.maxDrawdownPercent), isNegative = true)
+                MetricColumn("Taxes & Brokerage", "₹%,.2f".format(report.totalChargesPaid))
+                MetricColumn("Sharpe Ratio", "%.2f".format(report.sharpeRatio))
             }
         }
     }
 }
 
 @Composable
-fun StatMetric(label: String, value: String, isHighlight: Boolean = false, isNegative: Boolean = false) {
-    Column(modifier = Modifier.width(95.dp)) {
-        Text(label, fontSize = 10.sp, color = Color.Gray)
+fun MetricColumn(label: String, value: String, isHighlight: Boolean = false, isNegative: Boolean = false) {
+    Column {
+        Text(label, fontSize = 11.sp, color = MutedText)
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             value,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = if (isHighlight) BullishGreen else if (isNegative) BearishRed else Color.White
+            color = when {
+                isHighlight -> CyberNeonTeal
+                isNegative -> BearishRed
+                else -> Color.White
+            }
         )
     }
 }
@@ -222,28 +273,38 @@ fun StatMetric(label: String, value: String, isHighlight: Boolean = false, isNeg
 @Composable
 fun TradeLedgerItem(trade: SharedBacktestTrade) {
     val isWin = trade.netPnl >= 0
+    val badgeColor = if (isWin) CyberNeonTeal else BearishRed
+
     Card(
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(8.dp),
+        shape = CyberCardShape,
+        border = BorderStroke(1.dp, DarkBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            modifier = Modifier
+                .padding(14.dp)
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .background(badgeColor.copy(alpha = 0.15f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(trade.outcome, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = badgeColor)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Trade #${trade.tradeNumber}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(trade.outcome.replace('_', ' '), fontSize = 10.sp, color = if (isWin) BullishGreen else BearishRed, fontWeight = FontWeight.SemiBold)
+                    Text("${trade.quantity} Qty", fontSize = 12.sp, color = MutedText)
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    "Entry ₹%,.1f • Exit ₹%,.1f (${trade.quantity} Qty)".format(trade.entryPrice, trade.exitPrice),
-                    fontSize = 11.sp,
-                    color = Color.Gray
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("Entry: ₹%,.2f • Exit: ₹%,.2f".format(trade.entryPrice, trade.exitPrice), fontSize = 11.sp, color = DimText)
             }
 
             Column(horizontalAlignment = Alignment.End) {
@@ -251,9 +312,13 @@ fun TradeLedgerItem(trade: SharedBacktestTrade) {
                     "${if (isWin) "+" else ""}₹%,.2f".format(trade.netPnl),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = if (isWin) BullishGreen else BearishRed
+                    color = badgeColor
                 )
-                Text("Txn Fees: ₹%,.1f".format(trade.transactionCharges), fontSize = 10.sp, color = Color.Gray)
+                Text(
+                    "${if (trade.returnPct >= 0) "+" else ""}%.2f%%".format(trade.returnPct),
+                    fontSize = 10.sp,
+                    color = badgeColor
+                )
             }
         }
     }

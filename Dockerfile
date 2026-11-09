@@ -8,9 +8,11 @@ WORKDIR /app
 # Install bash and dos2unix for script compatibility in Alpine
 RUN apk add --no-cache bash dos2unix
 
-# Copy gradle wrapper & build configuration
-COPY gradlew gradlew.bat gradle.properties build.gradle.kts settings.gradle.kts ./
+# Copy gradle wrapper & backend-only build configuration (zero Android/Compose plugin overhead)
+COPY gradlew gradlew.bat gradle.properties ./
 COPY gradle ./gradle
+COPY build.backend.gradle.kts ./build.gradle.kts
+COPY settings.backend.gradle.kts ./settings.gradle.kts
 
 # Fix line endings and permissions on gradlew
 RUN dos2unix gradlew && chmod +x gradlew
@@ -18,11 +20,8 @@ RUN dos2unix gradlew && chmod +x gradlew
 # Copy backend subproject
 COPY backend ./backend
 
-# Enforce single in-process JVM execution with 512MB heap limit for Render builder
-ENV GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=256m -Dkotlin.compiler.execution.strategy=in-process"
-
 # Build runtime distribution
-RUN ./gradlew :backend:installDist --no-daemon -x test --stacktrace --no-parallel
+RUN ./gradlew :backend:installDist --no-daemon -x test
 
 # ==========================================
 # Stage 2: Minimal secure runtime container

@@ -18,8 +18,11 @@ RUN dos2unix gradlew && chmod +x gradlew
 # Copy backend subproject
 COPY backend ./backend
 
-# Build runtime distribution (controlled memory to fit Render builder)
-RUN ./gradlew :backend:installDist --no-daemon -x test -Dorg.gradle.jvmargs="-Xmx1024m -XX:MaxMetaspaceSize=384m"
+# Enforce single in-process JVM execution with 512MB heap limit for Render builder
+ENV GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=256m -Dkotlin.compiler.execution.strategy=in-process"
+
+# Build runtime distribution
+RUN ./gradlew :backend:installDist --no-daemon -x test --stacktrace --no-parallel
 
 # ==========================================
 # Stage 2: Minimal secure runtime container

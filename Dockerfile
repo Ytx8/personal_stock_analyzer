@@ -5,16 +5,21 @@ FROM eclipse-temurin:21-jdk-alpine AS builder
 
 WORKDIR /app
 
-# Copy gradle wrapper & configuration
-COPY gradlew gradlew.bat ./
+# Install bash and dos2unix for script compatibility in Alpine
+RUN apk add --no-cache bash dos2unix
+
+# Copy gradle wrapper & build configuration
+COPY gradlew gradlew.bat gradle.properties build.gradle.kts settings.gradle.kts ./
 COPY gradle ./gradle
-COPY build.gradle.kts settings.gradle.kts ./
+
+# Fix line endings and permissions on gradlew
+RUN dos2unix gradlew && chmod +x gradlew
 
 # Copy backend subproject
 COPY backend ./backend
 
-# Make gradlew executable and build runtime distribution
-RUN chmod +x gradlew && ./gradlew :backend:installDist --no-daemon -x test
+# Build runtime distribution (controlled memory to fit Render builder)
+RUN ./gradlew :backend:installDist --no-daemon -x test -Dorg.gradle.jvmargs="-Xmx1024m -XX:MaxMetaspaceSize=384m"
 
 # ==========================================
 # Stage 2: Minimal secure runtime container
@@ -22,6 +27,9 @@ RUN chmod +x gradlew && ./gradlew :backend:installDist --no-daemon -x test
 FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
+
+# Install bash for the Gradle application runner script
+RUN apk add --no-cache bash
 
 # Non-root user for security
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup

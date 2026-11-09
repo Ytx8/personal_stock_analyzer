@@ -28,5 +28,11 @@ dependencyResolutionManagement {
 rootProject.name = "personal_stock_analyzer"
 
 include(":backend")
-include(":mobile:shared")
-include(":mobile:composeApp")
+
+// Only include mobile modules when their directories exist (enables lightweight Docker backend builds)
+if (file("mobile/shared").exists()) {
+    include(":mobile:shared")
+}
+if (file("mobile/composeApp").exists()) {
+    include(":mobile:composeApp")
+}

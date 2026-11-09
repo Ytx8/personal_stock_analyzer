@@ -52,7 +52,7 @@ data class BacktestReport(
 data class RunBacktestRequest(
     val symbol: String = "RELIANCE",
     val strategy: StrategyType = StrategyType.SWING,
-    val initialCapital: Double = 25000.0,
+    val initialCapital: Double = 100000.0,
     val timeframe: String = "1M"
 )
 

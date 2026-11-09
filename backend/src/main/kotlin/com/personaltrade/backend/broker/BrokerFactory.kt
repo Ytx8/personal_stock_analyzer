@@ -12,7 +12,8 @@ object BrokerFactory {
 
     fun createGateway(): BrokerGateway {
         val brokerMode = System.getenv("BROKER_MODE")?.uppercase() ?: "PAPER"
-        logger.info("Instantiating broker gateway in mode: $brokerMode")
+        val configuredCapital = System.getenv("INITIAL_CAPITAL")?.toDoubleOrNull() ?: 100000.0
+        logger.info("Instantiating broker gateway in mode: $brokerMode with base capital: ₹$configuredCapital")
 
         return when (brokerMode) {
             "DHAN" -> {
@@ -21,14 +22,14 @@ object BrokerFactory {
                         json(Json { ignoreUnknownKeys = true })
                     }
                 }
-                DhanBrokerGateway(httpClient)
+                DhanBrokerGateway(httpClient, initialCapital = configuredCapital)
             }
             "PAPER" -> {
-                PaperTradingBroker(initialCapital = 25000.0)
+                PaperTradingBroker(initialCapital = configuredCapital)
             }
             else -> {
                 logger.info("Defaulting to PaperTradingBroker for safe personal testing")
-                PaperTradingBroker(initialCapital = 25000.0)
+                PaperTradingBroker(initialCapital = configuredCapital)
             }
         }
     }

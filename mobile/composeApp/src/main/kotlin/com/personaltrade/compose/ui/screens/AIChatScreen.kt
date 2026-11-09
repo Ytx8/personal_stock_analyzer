@@ -1,5 +1,6 @@
 package com.personaltrade.compose.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,12 +9,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,11 +38,11 @@ fun AIChatScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("AI Trading Assistant", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Grounded in NSE/BSE Data & Risk Rules", fontSize = 11.sp, color = Color.Gray)
+                        Text("AI Trading Copilot", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color.White)
+                        Text("Grounded in NSE Data & Capital Guardrails", fontSize = 11.sp, color = MutedText)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
             )
         }
     ) { padding ->
@@ -51,7 +50,7 @@ fun AIChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(DarkBackground)
         ) {
             // Suggested Prompts Carousel
             if (content != null && content.suggestedPrompts.isNotEmpty()) {
@@ -62,8 +61,10 @@ fun AIChatScreen(
                     items(content.suggestedPrompts) { prompt ->
                         AssistChip(
                             onClick = { viewModel.sendMessage(prompt) },
-                            label = { Text(prompt, fontSize = 11.sp) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = DarkSurfaceVariant)
+                            label = { Text(prompt, fontSize = 11.sp, color = Color.White) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = DarkSurfaceVariant),
+                            border = BorderStroke(1.dp, DarkBorder),
+                            shape = PillShape
                         )
                     }
                 }
@@ -85,9 +86,9 @@ fun AIChatScreen(
                     if (content.isTyping) {
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = CyberNeonTeal)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Analyzing market data...", fontSize = 12.sp, color = Color.Gray)
+                                Text("Analyzing market data...", fontSize = 12.sp, color = MutedText)
                             }
                         }
                     }
@@ -97,6 +98,7 @@ fun AIChatScreen(
             // Input Bar
             Surface(
                 color = DarkSurface,
+                border = BorderStroke(1.dp, DarkBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -108,15 +110,17 @@ fun AIChatScreen(
                     OutlinedTextField(
                         value = inputText,
                         onValueChange = { inputText = it },
-                        placeholder = { Text("Ask about any stock, momentum, or risk...", fontSize = 13.sp) },
+                        placeholder = { Text("Ask about any stock, momentum, or risk...", fontSize = 13.sp, color = DimText) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(24.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceVariant,
                             unfocusedContainerColor = DarkSurfaceVariant,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = Color.Transparent
+                            focusedBorderColor = CyberNeonTeal,
+                            unfocusedBorderColor = DarkBorder,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
                         )
                     )
 
@@ -129,9 +133,9 @@ fun AIChatScreen(
                                 inputText = ""
                             }
                         },
-                        colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        colors = IconButtonDefaults.iconButtonColors(containerColor = CyberNeonTeal)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = Color.Black)
                     }
                 }
             }
@@ -151,7 +155,7 @@ fun ChatBubble(
     ) {
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = if (isUser) MaterialTheme.colorScheme.primary.copy(alpha = 0.85f) else DarkSurface
+                containerColor = if (isUser) CyberNeonTeal else DarkSurface
             ),
             shape = RoundedCornerShape(
                 topStart = 16.dp,
@@ -159,40 +163,31 @@ fun ChatBubble(
                 bottomStart = if (isUser) 16.dp else 2.dp,
                 bottomEnd = if (isUser) 2.dp else 16.dp
             ),
-            modifier = Modifier.widthIn(max = 320.dp)
+            border = BorderStroke(1.dp, if (isUser) CyberNeonTeal else DarkBorder),
+            modifier = Modifier.widthIn(max = 300.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = message.text,
+                    color = if (isUser) Color.Black else Color.White,
                     fontSize = 13.sp,
-                    color = Color.White,
-                    lineHeight = 18.sp
+                    lineHeight = 18.sp,
+                    fontWeight = if (isUser) FontWeight.Medium else FontWeight.Normal
                 )
 
                 val stock = message.groundedStock
-                if (!stock.isNullOrEmpty()) {
+                if (stock != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    AssistChip(
+                    SuggestionChip(
                         onClick = { onStockClick(stock) },
-                        label = { Text("View $stock Chart", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = AccentBlue.copy(alpha = 0.2f), labelColor = AccentBlue)
+                        label = { Text(stock, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = if (isUser) Color.Black.copy(alpha = 0.1f) else DarkSurfaceVariant,
+                            labelColor = if (isUser) Color.Black else CyberNeonTeal
+                        ),
+                        border = BorderStroke(1.dp, if (isUser) Color.Transparent else DarkBorder),
+                        shape = PillShape
                     )
-                }
-
-                val warning = message.riskWarning
-                if (!warning.isNullOrEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(WarningAmber.copy(alpha = 0.15f))
-                            .padding(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(warning, fontSize = 10.sp, color = WarningAmber, lineHeight = 14.sp)
-                    }
                 }
             }
         }

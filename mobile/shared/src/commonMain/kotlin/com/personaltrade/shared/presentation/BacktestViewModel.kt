@@ -12,7 +12,7 @@ sealed interface BacktestUiState {
     data class Config(
         val selectedSymbol: String = "RELIANCE",
         val selectedStrategy: String = "SWING",
-        val initialCapital: Double = 25000.0,
+        val initialCapital: Double = 100000.0,
         val isRunning: Boolean = false,
         val report: SharedBacktestReport? = null,
         val errorMessage: String? = null
@@ -29,10 +29,10 @@ class BacktestViewModel(
 
     init {
         // Automatically run initial backtest for RELIANCE Swing
-        runBacktest("RELIANCE", "SWING")
+        runBacktest("RELIANCE", "SWING", 100000.0)
     }
 
-    fun runBacktest(symbol: String, strategy: String, capital: Double = 25000.0) {
+    fun runBacktest(symbol: String, strategy: String, capital: Double = 100000.0) {
         val current = _uiState.value as? BacktestUiState.Config ?: BacktestUiState.Config()
         _uiState.value = current.copy(
             selectedSymbol = symbol,

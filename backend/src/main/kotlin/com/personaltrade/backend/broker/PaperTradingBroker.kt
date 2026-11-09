@@ -8,7 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class PaperTradingBroker(
-    initialCapital: Double = 25000.0
+    val initialCapital: Double = System.getenv("INITIAL_CAPITAL")?.toDoubleOrNull() ?: 100000.0
 ) : BrokerGateway {
 
     override val name: String = "PaperTradingBroker"
@@ -24,6 +24,14 @@ class PaperTradingBroker(
         realizedPnl = 0.0,
         unrealizedPnl = 0.0
     )
+
+    fun setCapital(newCapital: Double) {
+        currentPortfolio = currentPortfolio.copy(
+            totalCapital = newCapital,
+            cashBalance = newCapital,
+            updatedAt = System.currentTimeMillis()
+        )
+    }
 
     private val orders = ConcurrentHashMap<String, Order>()
     private val positions = ConcurrentHashMap<String, Position>()

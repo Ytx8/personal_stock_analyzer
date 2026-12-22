@@ -2,13 +2,12 @@ name: PR Preliminary Check
 
 on:
   pull_request:
-    branches: [ main ]
   push:
     branches: [ main ]
 
 jobs:
-  run-tests:
-    name: Run Unit Tests
+  kotlin-backend:
+    name: Kotlin Backend Compile & Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -24,15 +23,81 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run Backend Unit Tests
+      - name: Compile, Test & Package Backend
         run: |
           chmod +x gradlew
-          ./gradlew :backend:test --no-daemon
+          ./gradlew :backend:test :backend:installDist --no-daemon
 
-      - name: Upload Test Report (if tests fail or pass)
+      - name: Upload Test Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-report
+          name: backend-test-report
           path: backend/build/reports/tests/test/
           if-no-files-found: ignore
+
+  android-kmp:
+    name: Android & KMP Compile Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile KMP Shared & Build Android Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :mobile:shared:compileDebugKotlinAndroid :mobile:composeApp:assembleDebug --no-daemon
+
+  web-frontend:
+    name: Web TypeScript & Vite Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Web Dependencies
+        run: npm ci
+
+      - name: Typecheck & Build Web Bundle
+        run: npm run build
+
+  ai-service:
+    name: Python AI Service Compile Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compile Python Modules
+        run: python -m compileall -q ai_service/app ai_service/tests

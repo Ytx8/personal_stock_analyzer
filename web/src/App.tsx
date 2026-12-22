@@ -123,32 +123,35 @@ export function App() {
     }
   }
 
-  async function handleAddWatchlist(symbol: string) {
+  async function handleAddWatchlist(symbol: string): Promise<boolean> {
     try {
       const updated = await api.addToWatchlist(symbol);
       setWatchlist(updated);
       showToast(`Added ${symbol} to watchlist`);
+      return true;
     } catch (err) {
       showToast(err instanceof Error ? err.message : `Could not add ${symbol}`);
+      return false;
     }
   }
 
-  async function handleRemoveWatchlist(symbol: string) {
+  async function handleRemoveWatchlist(symbol: string): Promise<boolean> {
     try {
       await api.removeFromWatchlist(symbol);
       setWatchlist((prev) => prev.filter((item) => item.symbol !== symbol));
       showToast(`Removed ${symbol} from watchlist`);
+      return true;
     } catch (err) {
       showToast(err instanceof Error ? err.message : `Could not remove ${symbol}`);
+      return false;
     }
   }
 
-  async function handleToggleWatchlistFromDetail(symbol: string, currentlyWatched: boolean) {
+  async function handleToggleWatchlistFromDetail(symbol: string, currentlyWatched: boolean): Promise<boolean> {
     if (currentlyWatched) {
-      await handleRemoveWatchlist(symbol);
-    } else {
-      await handleAddWatchlist(symbol);
+      return handleRemoveWatchlist(symbol);
     }
+    return handleAddWatchlist(symbol);
   }
 
   async function handleRunBacktest(req: RunBacktestRequest) {

@@ -8,7 +8,7 @@ import { InteractiveCandleChart } from '../components/InteractiveCandleChart';
 interface StockDetailViewProps {
   symbol: string;
   onBack: () => void;
-  onToggleWatchlist: (symbol: string, currentlyWatched: boolean) => Promise<void>;
+  onToggleWatchlist: (symbol: string, currentlyWatched: boolean) => Promise<boolean>;
 }
 
 export function StockDetailView({ symbol, onBack, onToggleWatchlist }: StockDetailViewProps) {
@@ -17,6 +17,7 @@ export function StockDetailView({ symbol, onBack, onToggleWatchlist }: StockDeta
   const [timeframe, setTimeframe] = useState('1M');
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(false);
+  const [togglingWatchlist, setTogglingWatchlist] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,9 +114,18 @@ export function StockDetailView({ symbol, onBack, onToggleWatchlist }: StockDeta
           <button
             type="button"
             className="btn-ghost"
+            disabled={togglingWatchlist}
             onClick={async () => {
-              await onToggleWatchlist(details.symbol, details.isWatched);
-              setDetails((prev) => (prev ? { ...prev, isWatched: !prev.isWatched } : prev));
+              const wasWatched = details.isWatched;
+              setTogglingWatchlist(true);
+              try {
+                const succeeded = await onToggleWatchlist(details.symbol, wasWatched);
+                if (succeeded) {
+                  setDetails((prev) => (prev ? { ...prev, isWatched: !wasWatched } : prev));
+                }
+              } finally {
+                setTogglingWatchlist(false);
+              }
             }}
           >
             <Heart

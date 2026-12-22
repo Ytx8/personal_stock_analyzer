@@ -84,4 +84,125 @@ class ApiRoutesTest {
         assertEquals(HttpStatusCode.OK, candleResp.status)
         assertTrue(candleResp.bodyAsText().contains("open"))
     }
+
+    @Test
+    fun `test risk settings endpoint validates guardrails and accepts valid updates`() = testApplication {
+        environment { config = testConfig("test_risk_validation") }
+        application {
+            DatabaseFactory.init(environment.config)
+            val broker: BrokerGateway = PaperTradingBroker(100000.0)
+            configureSerialization()
+            configureSockets()
+            configureRouting(broker)
+        }
+
+        // Negative risk percentage -> 400 Bad Request
+        val negRiskResp = client.post("/api/v1/risk/settings") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {
+                  "id": "risk-settings-1",
+                  "portfolioId": "portfolio-paper-1",
+                  "totalCapital": 100000.0,
+                  "maxRiskPerTradePct": -0.02,
+                  "maxDailyLossPct": 0.03,
+                  "maxCapitalPerTradePct": 0.30,
+                  "minRiskRewardRatio": 2.0,
+                  "maxOpenPositions": 5,
+                  "emergencyKillSwitch": false
+                }
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, negRiskResp.status)
+        assertTrue(negRiskResp.bodyAsText().contains("Max risk per trade"))
+
+        // Excessive allocation (> 100%) -> 400 Bad Request
+        val highAllocResp = client.post("/api/v1/risk/settings") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {
+                  "id": "risk-settings-1",
+                  "portfolioId": "portfolio-paper-1",
+                  "totalCapital": 100000.0,
+                  "maxRiskPerTradePct": 0.015,
+                  "maxDailyLossPct": 0.03,
+                  "maxCapitalPerTradePct": 1.50,
+                  "minRiskRewardRatio": 2.0,
+                  "maxOpenPositions": 5,
+                  "emergencyKillSwitch": false
+                }
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, highAllocResp.status)
+        assertTrue(highAllocResp.bodyAsText().contains("Max allocation per stock"))
+
+        // Invalid R:R (< 1.0) and invalid open positions (0) -> 400 Bad Request
+        val badRrResp = client.post("/api/v1/risk/settings") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {
+                  "id": "risk-settings-1",
+                  "portfolioId": "portfolio-paper-1",
+                  "totalCapital": 100000.0,
+                  "maxRiskPerTradePct": 0.015,
+                  "maxDailyLossPct": 0.03,
+                  "maxCapitalPerTradePct": 0.30,
+                  "minRiskRewardRatio": 0.5,
+                  "maxOpenPositions": 5,
+                  "emergencyKillSwitch": false
+                }
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, badRrResp.status)
+        assertTrue(badRrResp.bodyAsText().contains("Risk:Reward"))
+
+        val badPosResp = client.post("/api/v1/risk/settings") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {
+                  "id": "risk-settings-1",
+                  "portfolioId": "portfolio-paper-1",
+                  "totalCapital": 100000.0,
+                  "maxRiskPerTradePct": 0.015,
+                  "maxDailyLossPct": 0.03,
+                  "maxCapitalPerTradePct": 0.30,
+                  "minRiskRewardRatio": 2.0,
+                  "maxOpenPositions": 0,
+                  "emergencyKillSwitch": false
+                }
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, badPosResp.status)
+        assertTrue(badPosResp.bodyAsText().contains("Max open positions"))
+
+        // Valid risk guardrails -> 200 OK
+        val validResp = client.post("/api/v1/risk/settings") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {
+                  "id": "risk-settings-1",
+                  "portfolioId": "portfolio-paper-1",
+                  "totalCapital": 150000.0,
+                  "maxRiskPerTradePct": 0.02,
+                  "maxDailyLossPct": 0.04,
+                  "maxCapitalPerTradePct": 0.25,
+                  "minRiskRewardRatio": 2.5,
+                  "maxOpenPositions": 4,
+                  "emergencyKillSwitch": false
+                }
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.OK, validResp.status)
+        assertTrue(validResp.bodyAsText().contains("150000.0"))
+    }
 }

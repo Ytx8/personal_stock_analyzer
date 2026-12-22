@@ -26,7 +26,13 @@ fun Route.portfolioRoutes(brokerGateway: BrokerGateway) {
 
         post("/capital") {
             val req = call.receive<Map<String, Double>>()
-            val newCapital = req["capital"] ?: 100000.0
+            val newCapital = req["capital"]
+            if (newCapital == null || !newCapital.isFinite() || newCapital < 100.0 || newCapital > 100_000_000.0) {
+                return@post call.respond(
+                    HttpStatusCode.BadRequest,
+                    mapOf("error" to "Portfolio capital must be between ₹100 and ₹10,00,00,000.")
+                )
+            }
             if (brokerGateway is PaperTradingBroker) {
                 brokerGateway.setCapital(newCapital)
             }

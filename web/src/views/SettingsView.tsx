@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KeyRound, Save, Server, Sliders } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, KeyRound, Save, Server, Sliders } from 'lucide-react';
 import type { UserRiskSettings } from '../types/api';
 import {
   DEFAULT_RENDER_URL,
@@ -17,6 +17,13 @@ interface SettingsViewProps {
   onConnectionSaved: () => void;
 }
 
+function parseFiniteNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function SettingsView({
   riskSettings,
   portfolioCapital,
@@ -32,6 +39,70 @@ export function SettingsView({
   const [minRR, setMinRR] = useState(String(riskSettings.minRiskRewardRatio));
   const [maxPositions, setMaxPositions] = useState(String(riskSettings.maxOpenPositions));
   const [saving, setSaving] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCapitalInput(String(portfolioCapital));
+  }, [portfolioCapital]);
+
+  useEffect(() => {
+    setMaxRiskPct(String((riskSettings.maxRiskPerTradePct * 100).toFixed(2)));
+    setMaxAllocPct(String((riskSettings.maxCapitalPerTradePct * 100).toFixed(0)));
+    setMinRR(String(riskSettings.minRiskRewardRatio));
+    setMaxPositions(String(riskSettings.maxOpenPositions));
+  }, [riskSettings]);
+
+  function validateCapital(): number | null {
+    const cap = parseFiniteNumber(capitalInput);
+    if (cap === null || cap < 100 || cap > 100_000_000) {
+      setValidationError('Portfolio capital must be between ₹100 and ₹10,00,00,000.');
+      return null;
+    }
+    return cap;
+  }
+
+  function validateRiskPayload(): UserRiskSettings | null {
+    const cap = validateCapital();
+    if (cap === null) return null;
+
+    const riskPct = parseFiniteNumber(maxRiskPct);
+    if (riskPct === null || riskPct < 0.1 || riskPct > 25) {
+      setValidationError('Max risk per trade must be between 0.1% and 25%.');
+      return null;
+    }
+
+    const allocPct = parseFiniteNumber(maxAllocPct);
+    if (allocPct === null || allocPct < 1 || allocPct > 100) {
+      setValidationError('Max allocation per stock must be between 1% and 100%.');
+      return null;
+    }
+
+    if (riskPct > allocPct) {
+      setValidationError('Max risk per trade (%) cannot exceed max allocation per stock (%).');
+      return null;
+    }
+
+    const rr = parseFiniteNumber(minRR);
+    if (rr === null || rr < 1.0 || rr > 20.0) {
+      setValidationError('Minimum Risk:Reward ratio must be between 1.0 and 20.0.');
+      return null;
+    }
+
+    const positions = parseFiniteNumber(maxPositions);
+    if (positions === null || !Number.isInteger(positions) || positions < 1 || positions > 50) {
+      setValidationError('Max open positions must be a whole number between 1 and 50.');
+      return null;
+    }
+
+    return {
+      ...riskSettings,
+      totalCapital: cap,
+      maxRiskPerTradePct: Number((riskPct / 100).toFixed(4)),
+      maxCapitalPerTradePct: Number((allocPct / 100).toFixed(4)),
+      minRiskRewardRatio: Number(rr.toFixed(2)),
+      maxOpenPositions: positions,
+    };
+  }
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
@@ -101,6 +172,27 @@ export function SettingsView({
           <span className="card-label">Portfolio Capital & Risk Engine Boundaries</span>
         </div>
 
+        {validationError && (
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 12px',
+              borderRadius: 10,
+              border: '1px solid rgba(255, 73, 97, 0.45)',
+              background: 'var(--neon-red-dim)',
+              color: 'var(--neon-red)',
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            <AlertCircle size={15} style={{ flexShrink: 0 }} />
+            <span>{validationError}</span>
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
           <div style={{ flex: 1 }}>
             <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
@@ -109,8 +201,13 @@ export function SettingsView({
             <input
               className="cyber-input mono"
               type="number"
+              min={100}
+              max={100000000}
               value={capitalInput}
-              onChange={(e) => setCapitalInput(e.target.value)}
+              onChange={(e) => {
+                setValidationError(null);
+                setCapitalInput(e.target.value);
+              }}
             />
           </div>
           <button
@@ -118,11 +215,14 @@ export function SettingsView({
             className="btn-primary"
             disabled={saving}
             onClick={async () => {
-              const num = Number(capitalInput);
-              if (!Number.isFinite(num) || num <= 0) return;
+              const cap = validateCapital();
+              if (cap === null) return;
+              setValidationError(null);
               setSaving(true);
               try {
-                await onUpdateCapital(num);
+                await onUpdateCapital(cap);
+              } catch (err) {
+                setValidationError(err instanceof Error ? err.message : 'Failed to update capital.');
               } finally {
                 setSaving(false);
               }
@@ -134,20 +234,64 @@ export function SettingsView({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Max Risk / Trade (%)</label>
-            <input className="cyber-input mono" value={maxRiskPct} onChange={(e) => setMaxRiskPct(e.target.value)} />
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Max Risk / Trade (0.1–25%)</label>
+            <input
+              className="cyber-input mono"
+              type="number"
+              step="0.1"
+              min={0.1}
+              max={25}
+              value={maxRiskPct}
+              onChange={(e) => {
+                setValidationError(null);
+                setMaxRiskPct(e.target.value);
+              }}
+            />
           </div>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Max Allocation / Stock (%)</label>
-            <input className="cyber-input mono" value={maxAllocPct} onChange={(e) => setMaxAllocPct(e.target.value)} />
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Max Allocation / Stock (1–100%)</label>
+            <input
+              className="cyber-input mono"
+              type="number"
+              step="1"
+              min={1}
+              max={100}
+              value={maxAllocPct}
+              onChange={(e) => {
+                setValidationError(null);
+                setMaxAllocPct(e.target.value);
+              }}
+            />
           </div>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Min Risk:Reward Ratio</label>
-            <input className="cyber-input mono" value={minRR} onChange={(e) => setMinRR(e.target.value)} />
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Min Risk:Reward Ratio (1.0–20)</label>
+            <input
+              className="cyber-input mono"
+              type="number"
+              step="0.1"
+              min={1.0}
+              max={20.0}
+              value={minRR}
+              onChange={(e) => {
+                setValidationError(null);
+                setMinRR(e.target.value);
+              }}
+            />
           </div>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Max Open Positions</label>
-            <input className="cyber-input mono" value={maxPositions} onChange={(e) => setMaxPositions(e.target.value)} />
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Max Open Positions (1–50)</label>
+            <input
+              className="cyber-input mono"
+              type="number"
+              step="1"
+              min={1}
+              max={50}
+              value={maxPositions}
+              onChange={(e) => {
+                setValidationError(null);
+                setMaxPositions(e.target.value);
+              }}
+            />
           </div>
         </div>
 
@@ -157,16 +301,14 @@ export function SettingsView({
             className="btn-ghost"
             disabled={saving}
             onClick={async () => {
+              const payload = validateRiskPayload();
+              if (!payload) return;
+              setValidationError(null);
               setSaving(true);
               try {
-                await onUpdateRisk({
-                  ...riskSettings,
-                  totalCapital: Number(capitalInput) || riskSettings.totalCapital,
-                  maxRiskPerTradePct: (Number(maxRiskPct) || 1.5) / 100,
-                  maxCapitalPerTradePct: (Number(maxAllocPct) || 30) / 100,
-                  minRiskRewardRatio: Number(minRR) || 2.0,
-                  maxOpenPositions: Number(maxPositions) || 5,
-                });
+                await onUpdateRisk(payload);
+              } catch (err) {
+                setValidationError(err instanceof Error ? err.message : 'Failed to save risk guardrails.');
               } finally {
                 setSaving(false);
               }

@@ -50,3 +50,7 @@ data/redis/
 .env.local
 *.secret
 credentials.json
+
+# Web
+web/node_modules/
+web/dist/

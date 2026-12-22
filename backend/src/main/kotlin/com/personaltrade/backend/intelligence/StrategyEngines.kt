@@ -5,11 +5,11 @@ import com.personaltrade.backend.db.DatabaseFactory
 import com.personaltrade.backend.db.TradingSignalsTable
 import com.personaltrade.backend.domain.models.*
 import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import java.math.BigDecimal
 import java.util.UUID
+import kotlin.math.roundToInt
 
 data class StrategyEvaluationResult(
     val qualifies: Boolean,
@@ -25,7 +25,6 @@ object StrategyEngines {
      */
     suspend fun evaluateLongTerm(symbol: String): StrategyEvaluationResult {
         val details = MarketDataProvider.getStockDetails(symbol)
-            ?: return StrategyEvaluationResult(false, null, "Stock profile not found for $symbol")
 
         // Criteria 1: ROCE > 15% and ROE > 13%
         val isCapitalEfficient = details.roce >= 15.0 && details.roe >= 13.0
@@ -91,7 +90,6 @@ object StrategyEngines {
      */
     suspend fun evaluateSwing(symbol: String): StrategyEvaluationResult {
         val details = MarketDataProvider.getStockDetails(symbol)
-            ?: return StrategyEvaluationResult(false, null, "Stock profile not found for $symbol")
 
         val candles = MarketDataProvider.getCandles(symbol, "1M")
         val closes = candles.map { it.close }
@@ -163,7 +161,6 @@ object StrategyEngines {
      */
     suspend fun evaluateIntraday(symbol: String): StrategyEvaluationResult {
         val details = MarketDataProvider.getStockDetails(symbol)
-            ?: return StrategyEvaluationResult(false, null, "Stock profile not found for $symbol")
 
         val intradayCandles = MarketDataProvider.getCandles(symbol, "1D")
         val vwap = TechnicalIndicators.calculateVWAP(intradayCandles)
@@ -181,12 +178,12 @@ object StrategyEngines {
             val entry = details.cmp
             // Stop loss at VWAP or ORB Low, whichever is tighter
             val slDistance = (entry - vwap).coerceAtLeast(entry * 0.006)
-            val stopLoss = Math.round((entry - slDistance) * 100.0) / 100.0
+            val stopLoss = ((entry - slDistance) * 100.0).roundToInt() / 100.0
             val risk = entry - stopLoss
 
             // Intraday target = 2.2x risk
-            val target = Math.round((entry + (2.2 * risk)) * 100.0) / 100.0
-            val rr = Math.round(((target - entry) / risk) * 100.0) / 100.0
+            val target = ((entry + (2.2 * risk)) * 100.0).roundToInt() / 100.0
+            val rr = (((target - entry) / risk) * 100.0).roundToInt() / 100.0
 
             val signal = TradingSignal(
                 id = "sig-intra-${UUID.randomUUID().toString().take(8)}",

@@ -22,7 +22,7 @@ import type {
   UserRiskSettings,
   WatchlistItem,
 } from './types/api';
-import { api, resetBackendResolution } from './api/client';
+import { api, resetBackendResolution, type WakeUpProgress } from './api/client';
 import { AiCopilotView } from './views/AiCopilotView';
 import { BacktestView } from './views/BacktestView';
 import { DashboardView } from './views/DashboardView';
@@ -53,6 +53,7 @@ export function App() {
   const [backtestReport, setBacktestReport] = useState<BacktestReport | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [wakeStatus, setWakeStatus] = useState<WakeUpProgress | null>(null);
   const [scanning, setScanning] = useState(false);
   const [backtestRunning, setBacktestRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +70,8 @@ export function App() {
     setLoading(true);
     setError(null);
     try {
+      await api.wakeUp((progress) => setWakeStatus(progress), 90000);
+      setWakeStatus(null);
       const [dashData, wlData, sigData, insightData] = await Promise.all([
         api.getDashboard(),
         api.getWatchlist().catch(() => [] as WatchlistItem[]),
@@ -80,6 +83,7 @@ export function App() {
       setSignals(sigData);
       setInsights(insightData);
     } catch (err) {
+      setWakeStatus(null);
       setError(err instanceof Error ? err.message : 'Unable to connect to backend');
     } finally {
       setLoading(false);
@@ -89,6 +93,16 @@ export function App() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  // Keep Render backend warm while the dashboard tab stays open & visible
+  useEffect(() => {
+    const keepAliveId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        api.health().catch(() => {});
+      }
+    }, 10 * 60 * 1000);
+    return () => clearInterval(keepAliveId);
+  }, []);
 
   async function handleScanMarket() {
     setScanning(true);
@@ -329,8 +343,41 @@ export function App() {
           )}
 
           {loading && !dashboard ? (
-            <div className="cyber-card" style={{ padding: 48, textAlign: 'center', color: 'var(--text-secondary)' }}>
-              Connecting to Personal Stock Analyzer backend (Render may take ~20s to wake from sleep)...
+            <div
+              className="cyber-card"
+              style={{
+                padding: 44,
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 12,
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: '50%',
+                  background: 'var(--neon-teal-dim)',
+                  border: '1px solid rgba(0,245,160,0.4)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--neon-teal)',
+                }}
+              >
+                <RefreshCw size={22} className="radar-pulse" />
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>
+                {wakeStatus
+                  ? `Waking up backend server (Attempt #${wakeStatus.attempt} · ${wakeStatus.elapsedSec}s)...`
+                  : 'Connecting to Personal Stock Analyzer backend...'}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 480, lineHeight: 1.5 }}>
+                Calling <span className="mono" style={{ color: 'var(--neon-teal)' }}>{wakeStatus?.targetUrl || 'https://personal-stock-analyzer.onrender.com'}</span>.
+                Render free-tier instances sleep after inactivity and typically take 20–50 seconds to wake up. Your dashboard will load automatically.
+              </div>
             </div>
           ) : error && !dashboard ? (
             <div className="cyber-card" style={{ padding: 36, textAlign: 'center' }}>

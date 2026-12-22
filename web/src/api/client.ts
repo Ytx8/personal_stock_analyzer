@@ -18,8 +18,15 @@ const STORAGE_API_KEY = 'psa_api_key';
 
 export const DEFAULT_RENDER_URL = 'https://personal-stock-analyzer.onrender.com';
 
+export interface WakeUpProgress {
+  targetUrl: string;
+  attempt: number;
+  elapsedSec: number;
+}
+
 let cachedBaseUrl: string | null = null;
 let resolvingBasePromise: Promise<string> | null = null;
+let activeWakePromise: Promise<void> | null = null;
 
 export function getConfiguredBaseUrl(): string {
   const saved = localStorage.getItem(STORAGE_URL_KEY)?.trim();
@@ -37,6 +44,7 @@ export function getConfiguredBaseUrl(): string {
 export function resetBackendResolution(): void {
   cachedBaseUrl = null;
   resolvingBasePromise = null;
+  activeWakePromise = null;
 }
 
 export function setConfiguredBaseUrl(url: string): void {
@@ -148,7 +156,89 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
+async function wakeUpBackendInternal(
+  onProgress?: (status: WakeUpProgress) => void,
+  maxWaitMs = 90000
+): Promise<void> {
+  const base = await resolveWorkingBaseUrl();
+  const targetUrl = base || 'http://localhost:8085';
+  const apiKey = getApiKey();
+  const headers: Record<string, string> = apiKey ? { 'X-API-KEY': apiKey } : {};
+
+  // Fast path: if resolveWorkingBaseUrl just proved local :8085 is healthy, do a single quick check
+  const startTime = Date.now();
+  let attempt = 0;
+
+  const progressTimer = setInterval(() => {
+    if (onProgress) {
+      onProgress({
+        targetUrl,
+        attempt: Math.max(attempt, 1),
+        elapsedSec: Math.floor((Date.now() - startTime) / 1000),
+      });
+    }
+  }, 1000);
+
+  try {
+    while (Date.now() - startTime < maxWaitMs) {
+      attempt += 1;
+      onProgress?.({
+        targetUrl,
+        attempt,
+        elapsedSec: Math.floor((Date.now() - startTime) / 1000),
+      });
+
+      const controller = new AbortController();
+      const pingTimeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(`${base}/health`, {
+          headers,
+          signal: controller.signal,
+        });
+        clearTimeout(pingTimeout);
+
+        if (res.ok) {
+          return;
+        }
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(`Authentication failed (HTTP ${res.status}). Check your API key in Settings.`);
+        }
+      } catch (err) {
+        clearTimeout(pingTimeout);
+        if (err instanceof Error && err.message.startsWith('Authentication failed')) {
+          throw err;
+        }
+      }
+
+      const remaining = maxWaitMs - (Date.now() - startTime);
+      if (remaining <= 0) break;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(3000, remaining)));
+    }
+
+    throw new Error(
+      `Backend at ${targetUrl} did not respond within ${Math.round(maxWaitMs / 1000)}s. It may still be starting up — click Retry Connection.`
+    );
+  } finally {
+    clearInterval(progressTimer);
+  }
+}
+
+export async function wakeUpBackend(
+  onProgress?: (status: WakeUpProgress) => void,
+  maxWaitMs = 90000
+): Promise<void> {
+  if (activeWakePromise) {
+    return activeWakePromise;
+  }
+  activeWakePromise = wakeUpBackendInternal(onProgress, maxWaitMs).finally(() => {
+    activeWakePromise = null;
+  });
+  return activeWakePromise;
+}
+
 export const api = {
+  wakeUp: wakeUpBackend,
+
   health: () => request<{ status: string }>('/health'),
 
   getDashboard: () => request<DashboardSummary>('/api/v1/dashboard'),

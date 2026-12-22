@@ -23,6 +23,7 @@ import type {
   WatchlistItem,
 } from './types/api';
 import { api, resetBackendResolution, type WakeUpProgress } from './api/client';
+import { StartupLoadingView } from './components/StartupLoadingView';
 import { AiCopilotView } from './views/AiCopilotView';
 import { BacktestView } from './views/BacktestView';
 import { DashboardView } from './views/DashboardView';
@@ -343,42 +344,7 @@ export function App() {
           )}
 
           {loading && !dashboard ? (
-            <div
-              className="cyber-card"
-              style={{
-                padding: 44,
-                textAlign: 'center',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 12,
-              }}
-            >
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: '50%',
-                  background: 'var(--neon-teal-dim)',
-                  border: '1px solid rgba(0,245,160,0.4)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--neon-teal)',
-                }}
-              >
-                <RefreshCw size={22} className="radar-pulse" />
-              </div>
-              <div style={{ fontSize: 16, fontWeight: 700 }}>
-                {wakeStatus
-                  ? `Waking up backend server (Attempt #${wakeStatus.attempt} · ${wakeStatus.elapsedSec}s)...`
-                  : 'Connecting to Personal Stock Analyzer backend...'}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 480, lineHeight: 1.5 }}>
-                Calling <span className="mono" style={{ color: 'var(--neon-teal)' }}>{wakeStatus?.targetUrl || 'https://personal-stock-analyzer.onrender.com'}</span>.
-                Render free-tier instances sleep after inactivity and typically take 20–50 seconds to wake up. Your dashboard will load automatically.
-              </div>
-            </div>
+            <StartupLoadingView wakeStatus={wakeStatus} />
           ) : error && !dashboard ? (
             <div className="cyber-card" style={{ padding: 36, textAlign: 'center' }}>
               <div style={{ color: 'var(--neon-red)', fontWeight: 700, fontSize: 16, marginBottom: 8 }}>

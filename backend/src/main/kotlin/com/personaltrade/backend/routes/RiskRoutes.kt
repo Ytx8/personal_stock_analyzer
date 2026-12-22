@@ -54,7 +54,15 @@ fun Route.riskRoutes() {
 
         post("/settings") {
             val updated = call.receive<UserRiskSettings>()
-            DatabaseFactory.dbQuery {
+            val validationError = validateRiskSettings(updated)
+            if (validationError != null) {
+                return@post call.respond(
+                    HttpStatusCode.BadRequest,
+                    mapOf("error" to validationError)
+                )
+            }
+
+            val rowsUpdated = DatabaseFactory.dbQuery {
                 UserRiskSettingsTable.update({ UserRiskSettingsTable.id eq updated.id }) {
                     it[totalCapital] = BigDecimal.valueOf(updated.totalCapital)
                     it[maxRiskPerTradePct] = BigDecimal.valueOf(updated.maxRiskPerTradePct)
@@ -65,7 +73,30 @@ fun Route.riskRoutes() {
                     it[emergencyKillSwitch] = updated.emergencyKillSwitch
                 }
             }
+            if (rowsUpdated == 0) {
+                return@post call.respond(
+                    HttpStatusCode.NotFound,
+                    mapOf("error" to "Risk settings profile '${updated.id}' not found.")
+                )
+            }
             call.respond(HttpStatusCode.OK, updated)
         }
+    }
+}
+
+/**
+ * Validates user risk guardrails before persisting to the database so the
+ * deterministic risk engine never operates on negative, NaN, or out-of-bounds limits.
+ */
+fun validateRiskSettings(settings: UserRiskSettings): String? {
+    return when {
+        !settings.totalCapital.isFinite() || settings.totalCapital < 100.0 || settings.totalCapital > 100_000_000.0 -> "Total capital must be between ₹100 and ₹10,00,00,000."
+        !settings.maxRiskPerTradePct.isFinite() || settings.maxRiskPerTradePct < 0.001 || settings.maxRiskPerTradePct > 0.25 -> "Max risk per trade must be between 0.1% and 25%."
+        !settings.maxDailyLossPct.isFinite() || settings.maxDailyLossPct < 0.001 || settings.maxDailyLossPct > 0.50 -> "Max daily loss must be between 0.1% and 50%."
+        !settings.maxCapitalPerTradePct.isFinite() || settings.maxCapitalPerTradePct < 0.01 || settings.maxCapitalPerTradePct > 1.0 -> "Max allocation per stock must be between 1% and 100%."
+        settings.maxRiskPerTradePct > settings.maxCapitalPerTradePct -> "Max risk per trade cannot exceed max allocation per stock."
+        !settings.minRiskRewardRatio.isFinite() || settings.minRiskRewardRatio < 1.0 || settings.minRiskRewardRatio > 20.0 -> "Minimum Risk:Reward ratio must be between 1.0 and 20.0."
+        settings.maxOpenPositions !in 1..50 -> "Max open positions must be a whole number between 1 and 50."
+        else -> null
     }
 }

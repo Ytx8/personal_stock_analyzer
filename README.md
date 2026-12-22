@@ -1,18 +1,18 @@
 # Personal AI Stock Trading Assistant (NSE / BSE)
 
 > **A disciplined, quantitative decision-support copilot and personal trading assistant for the Indian stock market.**  
-> Built with **Kotlin Multiplatform (KMP)**, **Jetpack Compose**, **Ktor**, **LangGraph Multi-Agent AI**, and **PostgreSQL/H2**.  
+> Built with **Kotlin Multiplatform (KMP)**, **Jetpack Compose**, **React + TypeScript (Vite)**, **Ktor**, **LangGraph Multi-Agent AI**, and **PostgreSQL/H2**.  
 > **Strictly for personal use. Capital preservation first. Zero LLM financial arithmetic.**
 
 ---
 
 ## 1. Project Overview & Philosophy
 
-The **Personal AI Trading Assistant** is designed for retail investors and traders in Indian equities (NSE & BSE) operating with initial capital between **₹10,000 and ₹25,000**. 
+The **Personal AI Trading Assistant** is designed for retail investors and traders in Indian equities (NSE & BSE) with configurable capital scaling (default **₹1,00,000** paper capital or live **Dhan `/fundlimit`** balance). 
 
 ### Core Principles
 1. **Strictly Personal Use:** Single-user self-directed system. No SaaS bloat, no subscription billing, no third-party data sharing.
-2. **Capital Preservation First:** Never gambles on illiquid penny stocks. Strict mathematical cap of **1.0%–1.5% max risk per trade** (₹250–₹375 max stop-loss loss on ₹25,000 base).
+2. **Capital Preservation First:** Never gambles on illiquid penny stocks. Strict mathematical cap of **1.0%–1.5% max risk per trade** (configurable in Risk Guardrails).
 3. **The Deterministic Air-Gap:** All position sizing, statutory Indian taxes, stop-loss calculations, and order routing are written in **pure deterministic code**, never by LLM arithmetic.
 4. **Risk Management Veto Authority:** Every trade proposal must pass through the Risk Engine. Any violation of capital limits, position concentration (> 30%), or risk/reward ratio (< 1:2) is **instantly vetoed**.
 5. **Human-in-the-Loop:** All live orders require **explicit one-click manual authorization** on your mobile phone before execution.
@@ -23,28 +23,28 @@ The **Personal AI Trading Assistant** is designed for retail investors and trade
 ## 2. Technology Stack
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Kotlin Multiplatform (KMP)                      │
-│   • Android: Jetpack Compose (Material 3 Financial Dark Theme)         │
-│   • iOS: SwiftUI Native Views                                          │
-│   • Shared Core: MVI/MVVM, StateFlow, Ktor HTTP & WebSockets Client     │
-└───────────────────▲────────────────────────────────▲───────────────────┘
-                    │ (HTTP / WSS on Port 8085)
-┌───────────────────▼────────────────────────────────▼───────────────────┐
-│                      Kotlin + Ktor Backend Server                      │
-│   • Ktor 3.0 (Netty Engine, ContentNegotiation, StatusPages, CORS)     │
-│   • Exposed ORM + HikariCP Connection Pool                             │
-│   • Database: Embedded H2 (Postgres-Mode) / PostgreSQL 16 & Redis 7    │
-│   • Deterministic Risk Engine & Indian Statutory Taxes Matrix          │
-│   • Virtual Paper Trading Broker & Live Broker Gateway Abstraction     │
-└───────────────────────────────────▲────────────────────────────────────┘
+┌───────────────────────────────────┐ ┌───────────────────────────────────┐
+│    Kotlin Multiplatform (KMP)     │ │    React + TypeScript Web App     │
+│ • Android: Jetpack Compose        │ │ • Vite + Cyber-Fintech UI (`web/`)│
+│ • iOS: SwiftUI Native Views       │ │ • Interactive Candle/Area Charts  │
+│ • Shared Core: StateFlow & Ktor   │ │ • Portfolio, Backtest & AI Views  │
+└─────────────────▲─────────────────┘ └─────────────────▲─────────────────┘
+                  │     (HTTP / WSS · Local :8085 or Render HTTPS)       │
+┌─────────────────▼─────────────────────────────────────▼─────────────────┐
+│                      Kotlin + Ktor Backend Server                       │
+│   • Ktor 3.0 (Netty Engine, ContentNegotiation, StatusPages, CORS)      │
+│   • Exposed ORM + HikariCP Connection Pool                              │
+│   • Database: Embedded H2 (Postgres-Mode) / PostgreSQL 16 & Redis 7     │
+│   • Deterministic Risk Engine & Indian Statutory Taxes Matrix           │
+│   • Virtual Paper Trading Broker & Live Broker Gateway Abstraction      │
+└───────────────────────────────────▲─────────────────────────────────────┘
                                     │ (Internal REST Contracts)
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                  Python LangGraph Multi-Agent AI Service               │
-│   • LangGraph StateGraph connecting 7 Specialized AI Agents            │
-│   • Pydantic v2 Typed Schemas with Non-Negotiable Risk Veto            │
-│   • Technical Indicators & Quantitative Screener Engines               │
-└────────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────▼─────────────────────────────────────┐
+│                  Python LangGraph Multi-Agent AI Service                │
+│   • LangGraph StateGraph connecting 7 Specialized AI Agents             │
+│   • Pydantic v2 Typed Schemas with Non-Negotiable Risk Veto             │
+│   • Technical Indicators & Quantitative Screener Engines                │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -196,6 +196,32 @@ personal_stock_analyzer/
 │   └── iosApp/                            # iOS SwiftUI Application Shell
 │       └── iosApp/ContentView.swift       # Native SwiftUI UI Binding
 │
+├── web/                                   # React + TypeScript + Vite Web App
+│   ├── package.json
+│   ├── vite.config.ts                     # Dev proxy (/api, /health -> :8085)
+│   └── src/
+│       ├── App.tsx                        # Responsive Sidebar & Tab Shell
+│       ├── api/client.ts                  # API client (auto local/Render resolution)
+│       ├── types/api.ts                   # Typed backend DTO contracts
+│       ├── styles/theme.css               # Cyber-fintech dark design system
+│       ├── utils/format.ts                # INR ₹ & Indian locale formatters
+│       ├── components/                    # Reusable Charts & Dashboard Widgets
+│       │   ├── AiRadarCard.tsx            # Pulsing signal radar & auto-scan countdown
+│       │   ├── AssetAllocationDonut.tsx   # Portfolio cash vs equity donut chart
+│       │   ├── InteractiveCandleChart.tsx # Candlestick/Area + Volume + Crosshair
+│       │   ├── MarketSentimentGauge.tsx   # Fear/Greed gauge + India VIX badge
+│       │   ├── MiniSparkline.tsx          # Inline SVG trend sparklines
+│       │   ├── PortfolioChart.tsx         # Interactive area performance chart
+│       │   └── StatCard.tsx               # Top KPI metric cards
+│       └── views/                         # Primary Application Views
+│           ├── DashboardView.tsx          # KPIs, Charts, Sentiment, Top Markets, Signals
+│           ├── MarketsView.tsx            # Watchlist table, search & 35+ stock quick-add
+│           ├── StockDetailView.tsx        # Equity terminal, ranges & fundamentals
+│           ├── SignalsView.tsx            # Signal queue with status filters
+│           ├── BacktestView.tsx           # Strategy simulator with capital tier selector
+│           ├── AiCopilotView.tsx          # Grounded AI chat & Daily Market Regime
+│           └── SettingsView.tsx           # Backend URL, API key, Capital & Risk guardrails
+│
 ├── ai_service/                            # Python Multi-Agent Service (LangGraph)
 │   ├── pyproject.toml
 │   ├── requirements.txt
@@ -214,6 +240,7 @@ personal_stock_analyzer/
 
 ### Prerequisites
 - **Java 21:** (e.g. OpenJDK 21 via Homebrew: `brew install openjdk@21`)
+- **Node.js 20+ & npm:** (for the React + Vite web frontend in `web/`)
 - **Android Studio:** Ladybug / Meerkat or later with Android SDK 35
 - **Python 3.11+** (for optional local LangGraph agent service)
 
@@ -252,15 +279,41 @@ The backend runs on **Port 8085** (configured to avoid conflicts with Jenkins or
 
 ---
 
-## 8. Mobile App Screens & Features
+### Step 3: Run the Web Dashboard (`web/`)
 
-| Tab | Key Features |
+1. Install dependencies and start the Vite development server:
+   ```bash
+   cd web
+   npm install
+   npm run dev
+   ```
+2. Open the local URL shown in the terminal (default **`http://localhost:5173/`**).
+3. **Automatic Backend Connection:**
+   - If your local backend is running on port `8085`, the web app connects to it via the Vite proxy.
+   - If no local backend is running, it automatically falls back to your deployed **Render** backend (`https://personal-stock-analyzer.onrender.com`). You can also override the server URL or add an optional `X-API-KEY` header in the **Settings** tab.
+
+#### Production Build & Static Hosting (Render Static Site / Vercel / Cloudflare Pages)
+```bash
+cd web
+npm run build
+```
+- **Root Directory:** `web`
+- **Build Command:** `npm install && npm run build`
+- **Publish Directory:** `dist`
+- **Optional Environment Variable:** `VITE_API_BASE_URL` (defaults to `https://personal-stock-analyzer.onrender.com`)
+
+---
+
+## 8. Client Screens & Features (Mobile & Web)
+
+| View / Tab | Key Features |
 | :--- | :--- |
-| **1. Dashboard** | • Total Portfolio Equity, Cash Balance, Allocated Margin, Today's P&L.<br>• **Emergency Kill Switch** toggle (instantly halts all order execution).<br>• Real-time Nifty 50, Bank Nifty, and Sensex index cards.<br>• Active AI Trading Recommendations with explicit **"Approve & Execute"** vs **"Reject"** buttons.<br>• Current Open Positions with real-time unrealized P&L. |
-| **2. Watchlist** | • Real-time search by symbol, company name, or sector.<br>• Quick-add chips for popular NSE equities.<br>• Daily change chips (green/red), volume, and one-tap removal.<br>• Tapping any stock navigates to its full **Stock Details Screen**. |
-| **3. Stock Details** | • Interactive Price Chart with gradient fill and volume histogram.<br>• Interactive touch scrubbing crosshair.<br>• Timeframe selectors: **`1D`**, **`1W`**, **`1M`**, **`1Y`**.<br>• Visual 52-Week Range and Day Range progress bars.<br>• Key Fundamentals (P/E, Market Cap, ROCE, ROE, Debt/Equity).<br>• Technical Indicators (20 EMA, 50 EMA, RSI-14, MACD status). |
-| **4. Backtest** | • Interactive historical simulation on any stock (RELIANCE, TCS, INFY, etc.).<br>• Choose between **Swing**, **Long-Term**, or **Intraday** strategies.<br>• Institutional Metrics: Final Equity, Net ROI %, Win Rate %, Profit Factor, Sharpe Ratio, Max Drawdown %.<br>• Complete trade ledger table showing entry, exit, outcome (Target Hit vs SL Hit), and net returns. |
-| **5. AI Copilot** | • Grounded natural-language assistant.<br>• Ask queries like: *"Analyse Reliance Industries"*, *"Find stocks showing bullish momentum"*, *"What are the risks of trading TCS?"*.<br>• Every response cites verified exchange data, moving averages, balance sheets, and provides mandatory risk warnings. |
+| **1. Dashboard** | • **Top KPI Cards** (Total Portfolio, Available Cash, AI Signals, Open Positions) with inline sparklines.<br>• **Portfolio Performance** interactive area chart (`1H`, `1D`, `1W`, `1M`, `3M`, `1Y`), **Asset Allocation** donut chart, and **Market Sentiment** gauge.<br>• **Emergency Risk Guard / Kill Switch** toggle (instantly halts all order execution).<br>• Real-time Nifty 50, Bank Nifty, and Sensex index cards.<br>• **AI Signal Radar** scanner + active trade proposals with **"Approve & Execute"** and **"Reject"** actions.<br>• Open Positions with live unrealized P&L. |
+| **2. Markets / Watchlist** | • Real-time search by symbol, company name, or sector.<br>• Quick-add chips from the 35+ NSE universe + direct custom symbol lookup on Web.<br>• Daily change badges, volume, sparkline trends, and one-tap removal.<br>• Clicking any stock opens its full **Stock Terminal / Details** view. |
+| **3. Stock Details** | • Interactive Price Chart (Candlestick & Area modes on Web) with volume bars and hover/touch crosshair.<br>• Timeframe selectors: **`1D`**, **`1W`**, **`1M`**, **`1Y`**.<br>• Visual 52-Week Range and Day Range progress bars.<br>• Key Fundamentals (P/E, Market Cap, ROCE, ROE, Debt/Equity) and Technical Indicators (20 EMA, 50 EMA, RSI-14, MACD status). |
+| **4. Backtest** | • Interactive historical simulation on any stock (RELIANCE, TCS, INFY, etc.).<br>• Select **Strategy** (`SWING`, `LONG_TERM`, `INTRADAY`), **Portfolio Capital** tier (`₹50k`–`₹10L`), and **Horizon**.<br>• Institutional Metrics: Final Equity, Net ROI %, Win Rate %, Profit Factor, Sharpe Ratio, Max Drawdown %, and Indian Tax/Brokerage breakdown.<br>• Complete trade ledger table showing entry, exit, outcome, and net returns. |
+| **5. AI Copilot** | • Grounded natural-language assistant + Daily Market Regime sidebar (`VIX`, sector leadership, highlights).<br>• Ask queries like: *"Analyse Reliance Industries"*, *"Find stocks showing bullish momentum"*, *"What are the risks of trading TCS?"*.<br>• Cites verified market metrics, moving averages, balance sheets, and risk advisories. |
+| **6. Settings (Web)** | • Switch between local backend and Render cloud URL, configure optional `X-API-KEY`.<br>• Update paper portfolio capital and validated Risk Engine guardrails (max risk %, max allocation %, min R:R, max positions). |
 
 ---
 
@@ -276,12 +329,15 @@ All backend endpoints are accessible at `http://localhost:8085` (or `http://192.
 | `/api/v1/signals/action`| `POST` | User 1-click authorization (`APPROVE` triggers risk validation & order placement; `REJECT` archives signal). |
 | `/api/v1/orders` | `GET` / `POST` | Query active orders or submit new order with idempotency protection. |
 | `/api/v1/portfolio` | `GET` | Query cash balance, allocated margin, realized and unrealized P&L. |
-| `/api/v1/risk/settings` | `GET` / `POST` | View or update risk rules (max risk %, capital ceiling, max positions). |
+| `/api/v1/portfolio/capital` | `POST` | Update paper portfolio capital (`₹100` – `₹10,00,00,000` validated). |
+| `/api/v1/risk/settings` | `GET` / `POST` | View or update validated risk rules (max risk %, capital ceiling, R:R, max positions). |
 | `/api/v1/risk/kill-switch` | `POST` | Activate or deactivate the Emergency Kill Switch. |
 | `/api/v1/watchlist` | `GET` / `POST` | View watched stocks or add a new stock to watchlist. |
+| `/api/v1/watchlist/{symbol}` | `DELETE` | Remove a stock symbol from the watchlist. |
 | `/api/v1/stocks/{symbol}` | `GET` | Comprehensive stock overview, fundamentals, and technical indicators. |
 | `/api/v1/stocks/{symbol}/candles` | `GET` | Historical OHLCV candles (`?timeframe=1D|1W|1M|1Y`). |
 | `/api/v1/intelligence/scan` | `GET` | Run multi-strategy scan (`LONG_TERM`, `SWING`, `INTRADAY`) across universe. |
+| `/api/v1/intelligence/trigger-scan` | `POST` | Execute and persist a full 35+ stock universe scan into active signals. |
 | `/api/v1/ai/chat` | `POST` | Natural-language AI copilot grounded in market data. |
 | `/api/v1/ai/insights` | `GET` | Daily market regime summary, VIX commentary, and sector leadership. |
 | `/api/v1/backtest/run` | `POST` | Execute walk-forward historical backtest with transaction friction and slippage. |

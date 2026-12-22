@@ -27,6 +27,54 @@ export interface WakeUpProgress {
 let cachedBaseUrl: string | null = null;
 let resolvingBasePromise: Promise<string> | null = null;
 let activeWakePromise: Promise<void> | null = null;
+let resolutionEpoch = 0;
+let resolutionAbortController = new AbortController();
+
+function getEpochAbortSignal(): AbortSignal {
+  return resolutionAbortController.signal;
+}
+
+function createLinkedSignal(timeoutMs: number, epochSignal: AbortSignal): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  const onEpochAbort = () => controller.abort();
+
+  if (epochSignal.aborted) {
+    controller.abort();
+  } else {
+    epochSignal.addEventListener('abort', onEpochAbort, { once: true });
+  }
+
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      epochSignal.removeEventListener('abort', onEpochAbort);
+    },
+  };
+}
+
+function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 export function getConfiguredBaseUrl(): string {
   const saved = localStorage.getItem(STORAGE_URL_KEY)?.trim();
@@ -42,6 +90,9 @@ export function getConfiguredBaseUrl(): string {
 }
 
 export function resetBackendResolution(): void {
+  resolutionEpoch += 1;
+  resolutionAbortController.abort();
+  resolutionAbortController = new AbortController();
   cachedBaseUrl = null;
   resolvingBasePromise = null;
   activeWakePromise = null;
@@ -67,55 +118,69 @@ export function setApiKey(key: string): void {
   } else {
     localStorage.setItem(STORAGE_API_KEY, key.trim());
   }
+  resetBackendResolution();
 }
 
 async function resolveWorkingBaseUrl(): Promise<string> {
   if (cachedBaseUrl !== null) return cachedBaseUrl;
   if (resolvingBasePromise) return resolvingBasePromise;
 
-  resolvingBasePromise = (async () => {
+  const myEpoch = resolutionEpoch;
+  const epochSignal = getEpochAbortSignal();
+
+  const currentPromise = (async () => {
     const configured = getConfiguredBaseUrl();
 
     // If user explicitly configured a URL or we are not on localhost, use it directly
     if (configured !== '') {
-      cachedBaseUrl = configured;
+      if (myEpoch === resolutionEpoch) {
+        cachedBaseUrl = configured;
+      }
       return configured;
     }
 
     // On localhost: do a single fast 1.5s check to see if local Ktor backend (:8085) is running.
     // If not, cache Render cloud URL so subsequent requests don't hit a dead local proxy.
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
+    const { signal, cleanup } = createLinkedSignal(1500, epochSignal);
     try {
-      const res = await fetch('/health', { signal: controller.signal });
-      clearTimeout(timer);
+      const res = await fetch('/health', { signal });
       if (res.ok) {
-        cachedBaseUrl = '';
+        if (myEpoch === resolutionEpoch) {
+          cachedBaseUrl = '';
+        }
         return '';
       }
     } catch {
-      clearTimeout(timer);
+      // Fall through to check epoch / Render fallback
+    } finally {
+      cleanup();
+    }
+
+    // If a reset happened while probing, delegate to the newer epoch rather than writing stale state
+    if (myEpoch !== resolutionEpoch) {
+      return resolveWorkingBaseUrl();
     }
 
     cachedBaseUrl = DEFAULT_RENDER_URL;
     return DEFAULT_RENDER_URL;
-  })();
+  })().finally(() => {
+    if (resolvingBasePromise === currentPromise) {
+      resolvingBasePromise = null;
+    }
+  });
 
-  try {
-    return await resolvingBasePromise;
-  } finally {
-    resolvingBasePromise = null;
-  }
+  resolvingBasePromise = currentPromise;
+  return currentPromise;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const epochSignal = getEpochAbortSignal();
   const base = await resolveWorkingBaseUrl();
   const apiKey = getApiKey();
 
-  const controller = new AbortController();
   // 50s timeout allows Render free-tier instances enough time to wake from sleep
   const timeoutMs = base === '' ? 15000 : 50000;
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const { signal, cleanup } = createLinkedSignal(timeoutMs, epochSignal);
 
   try {
     const headers: Record<string, string> = {
@@ -129,10 +194,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(`${base}${path}`, {
       ...init,
       headers,
-      signal: controller.signal,
+      signal,
     });
-
-    clearTimeout(timeoutId);
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
@@ -148,29 +211,38 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
     return (await res.json()) as T;
   } catch (err) {
-    clearTimeout(timeoutId);
     if (err instanceof DOMException && err.name === 'AbortError') {
+      if (epochSignal.aborted) {
+        throw new Error('Backend configuration changed. Request cancelled.');
+      }
       throw new Error('Request timed out waiting for server (if using Render free tier, please retry in a few seconds).');
     }
     throw err instanceof Error ? err : new Error(String(err));
+  } finally {
+    cleanup();
   }
 }
 
 async function wakeUpBackendInternal(
+  myEpoch: number,
+  epochSignal: AbortSignal,
   onProgress?: (status: WakeUpProgress) => void,
   maxWaitMs = 90000
 ): Promise<void> {
   const base = await resolveWorkingBaseUrl();
+  if (myEpoch !== resolutionEpoch || epochSignal.aborted) {
+    throw new DOMException('Backend configuration changed during wake-up', 'AbortError');
+  }
+
   const targetUrl = base || 'http://localhost:8085';
   const apiKey = getApiKey();
   const headers: Record<string, string> = apiKey ? { 'X-API-KEY': apiKey } : {};
 
-  // Fast path: if resolveWorkingBaseUrl just proved local :8085 is healthy, do a single quick check
   const startTime = Date.now();
   let attempt = 0;
 
   const progressTimer = setInterval(() => {
-    if (onProgress) {
+    if (myEpoch === resolutionEpoch && !epochSignal.aborted && onProgress) {
       onProgress({
         targetUrl,
         attempt: Math.max(attempt, 1),
@@ -181,6 +253,10 @@ async function wakeUpBackendInternal(
 
   try {
     while (Date.now() - startTime < maxWaitMs) {
+      if (myEpoch !== resolutionEpoch || epochSignal.aborted) {
+        throw new DOMException('Backend configuration changed during wake-up', 'AbortError');
+      }
+
       attempt += 1;
       onProgress?.({
         targetUrl,
@@ -188,14 +264,16 @@ async function wakeUpBackendInternal(
         elapsedSec: Math.floor((Date.now() - startTime) / 1000),
       });
 
-      const controller = new AbortController();
-      const pingTimeout = setTimeout(() => controller.abort(), 15000);
+      const { signal, cleanup } = createLinkedSignal(15000, epochSignal);
       try {
         const res = await fetch(`${base}/health`, {
           headers,
-          signal: controller.signal,
+          signal,
         });
-        clearTimeout(pingTimeout);
+
+        if (myEpoch !== resolutionEpoch || epochSignal.aborted) {
+          throw new DOMException('Backend configuration changed during wake-up', 'AbortError');
+        }
 
         if (res.ok) {
           return;
@@ -204,15 +282,19 @@ async function wakeUpBackendInternal(
           throw new Error(`Authentication failed (HTTP ${res.status}). Check your API key in Settings.`);
         }
       } catch (err) {
-        clearTimeout(pingTimeout);
+        if (myEpoch !== resolutionEpoch || epochSignal.aborted) {
+          throw new DOMException('Backend configuration changed during wake-up', 'AbortError');
+        }
         if (err instanceof Error && err.message.startsWith('Authentication failed')) {
           throw err;
         }
+      } finally {
+        cleanup();
       }
 
       const remaining = maxWaitMs - (Date.now() - startTime);
       if (remaining <= 0) break;
-      await new Promise((resolve) => setTimeout(resolve, Math.min(3000, remaining)));
+      await abortableSleep(Math.min(3000, remaining), epochSignal);
     }
 
     throw new Error(
@@ -230,10 +312,16 @@ export async function wakeUpBackend(
   if (activeWakePromise) {
     return activeWakePromise;
   }
-  activeWakePromise = wakeUpBackendInternal(onProgress, maxWaitMs).finally(() => {
-    activeWakePromise = null;
+  const myEpoch = resolutionEpoch;
+  const epochSignal = getEpochAbortSignal();
+
+  const wakePromise = wakeUpBackendInternal(myEpoch, epochSignal, onProgress, maxWaitMs).finally(() => {
+    if (activeWakePromise === wakePromise) {
+      activeWakePromise = null;
+    }
   });
-  return activeWakePromise;
+  activeWakePromise = wakePromise;
+  return wakePromise;
 }
 
 export const api = {

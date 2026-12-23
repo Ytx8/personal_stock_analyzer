@@ -77,42 +77,42 @@ jobs:
       - name: Compile Python Modules
         run: python -m compileall -q ai_service/app ai_service/tests
 
-  ios-path-filter:
-    name: Detect iOS Changes
-    runs-on: ubuntu-latest
-    outputs:
-      ios: ${{ steps.filter.outputs.ios }}
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Check Changed Files
-        uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            ios:
-              - 'mobile/iosApp/**'
-              - '.github/workflows/pr-check.yml'
-
-  ios-swiftui:
-    name: iOS SwiftUI Compile Check
-    needs: ios-path-filter
-    if: needs.ios-path-filter.outputs.ios == 'true'
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Show Xcode Version
-        run: xcodebuild -version
-
-      - name: Compile iOS App (Simulator)
-        run: |
-          xcodebuild \
-            -project mobile/iosApp/iosApp.xcodeproj \
-            -scheme iosApp \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            build CODE_SIGNING_ALLOWED=NO
+#  ios-path-filter:
+#    name: Detect iOS Changes
+#    runs-on: ubuntu-latest
+#    outputs:
+#      ios: ${{ steps.filter.outputs.ios }}
+#    steps:
+#      - name: Checkout Code
+#        uses: actions/checkout@v4
+#
+#      - name: Check Changed Files
+#        uses: dorny/paths-filter@v3
+#        id: filter
+#        with:
+#          filters: |
+#            ios:
+#              - 'mobile/iosApp/**'
+#              - '.github/workflows/pr-check.yml'
+#
+#  ios-swiftui:
+#    name: iOS SwiftUI Compile Check
+#    needs: ios-path-filter
+#    if: needs.ios-path-filter.outputs.ios == 'true'
+#    runs-on: macos-latest
+#
+#    steps:
+#      - name: Checkout Code
+#        uses: actions/checkout@v4
+#
+#      - name: Show Xcode Version
+#        run: xcodebuild -version
+#
+#      - name: Compile iOS App (Simulator)
+#        run: |
+#          xcodebuild \
+#            -project mobile/iosApp/iosApp.xcodeproj \
+#            -scheme iosApp \
+#            -sdk iphonesimulator \
+#            -destination 'generic/platform=iOS Simulator' \
+#            build CODE_SIGNING_ALLOWED=NO

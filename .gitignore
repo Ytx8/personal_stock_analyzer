@@ -54,3 +54,8 @@ credentials.json
 # Web
 web/node_modules/
 web/dist/
+
+# Xcode / iOS
+**/xcuserdata/
+*.xcuserstate
+DerivedData/

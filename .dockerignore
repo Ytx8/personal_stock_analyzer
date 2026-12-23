@@ -6,5 +6,6 @@ backend/build
 mobile
 ai_service
 web
+automation
 *.apk
 *.log

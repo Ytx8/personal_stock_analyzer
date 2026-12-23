@@ -1,159 +1,112 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var totalEquity: Double = 100000.00
-    @State private var cashBalance: Double = 100000.00
-    @State private var killSwitchActive: Bool = false
-    
+    @ObservedObject var coordinator: AppCoordinator
+
+    @StateObject private var dashboardVM: DashboardViewModel
+    @StateObject private var marketsVM: MarketsViewModel
+    @StateObject private var signalsVM: SignalsViewModel
+    @StateObject private var backtestVM: BacktestViewModel
+    @StateObject private var aiCopilotVM: AiCopilotViewModel
+
+    init(coordinator: AppCoordinator) {
+        self.coordinator = coordinator
+        let svc = coordinator.service
+        let toast: (String) -> Void = { msg in coordinator.showToast(msg) }
+        let mutated: () -> Void = { coordinator.notifyDataMutated() }
+
+        _dashboardVM = StateObject(wrappedValue: DashboardViewModel(service: svc, onToast: toast, onMutated: mutated))
+        _marketsVM = StateObject(wrappedValue: MarketsViewModel(service: svc, onToast: toast, onMutated: mutated))
+        _signalsVM = StateObject(wrappedValue: SignalsViewModel(service: svc, onToast: toast, onMutated: mutated))
+        _backtestVM = StateObject(wrappedValue: BacktestViewModel(service: svc, onToast: toast))
+        _aiCopilotVM = StateObject(wrappedValue: AiCopilotViewModel(service: svc))
+    }
+
     var body: some View {
-        NavigationView {
-            ZStack {
-                Color(red: 0.06, green: 0.08, blue: 0.11)
-                    .edgesIgnoringSafeArea(.all)
-                
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        // Emergency Kill Switch
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text("Emergency Kill Switch")
-                                    .font(.headline)
-                                    .foregroundColor(.white)
-                                Text(killSwitchActive ? "HALTED: Trades blocked" : "ACTIVE: Controls nominal")
-                                    .font(.caption)
-                                    .foregroundColor(killSwitchActive ? .red : .green)
-                            }
-                            Spacer()
-                            Toggle("", isOn: $killSwitchActive)
-                                .labelsHidden()
-                        }
-                        .padding()
-                        .background(Color(red: 0.10, green: 0.12, blue: 0.17))
+        NavigationStack(path: $coordinator.navigationPath) {
+            ZStack(alignment: .top) {
+                TabView(selection: $coordinator.selectedTab) {
+                    DashboardView(
+                        viewModel: dashboardVM,
+                        refreshGeneration: coordinator.refreshGeneration,
+                        onSelectStock: { coordinator.openStock($0) },
+                        onOpenSignals: { coordinator.switchTab(.signals) },
+                        onOpenSettings: { coordinator.openSettings() }
+                    )
+                    .tabItem { Label("Dashboard", systemImage: "square.grid.2x2.fill") }
+                    .tag(MainTab.dashboard)
+
+                    MarketsView(
+                        viewModel: marketsVM,
+                        refreshGeneration: coordinator.refreshGeneration,
+                        onSelectStock: { coordinator.openStock($0) }
+                    )
+                    .tabItem { Label("Markets", systemImage: "chart.line.uptrend.xyaxis") }
+                    .tag(MainTab.markets)
+
+                    SignalsView(
+                        viewModel: signalsVM,
+                        refreshGeneration: coordinator.refreshGeneration,
+                        onSelectStock: { coordinator.openStock($0) }
+                    )
+                    .tabItem { Label("Signals", systemImage: "dot.radiowaves.left.and.right") }
+                    .tag(MainTab.signals)
+
+                    BacktestView(viewModel: backtestVM)
+                        .tabItem { Label("Backtest", systemImage: "play.circle.fill") }
+                        .tag(MainTab.backtest)
+
+                    AiCopilotView(
+                        viewModel: aiCopilotVM,
+                        onSelectStock: { coordinator.openStock($0) },
+                        onOpenSettings: { coordinator.openSettings() }
+                    )
+                    .tabItem { Label("AI Copilot", systemImage: "sparkles") }
+                    .tag(MainTab.aiCopilot)
+                }
+                .tint(CyberColors.neonTeal)
+
+                if let toast = coordinator.toastMessage {
+                    Text(toast)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(CyberColors.neonTeal)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(CyberColors.card)
                         .cornerRadius(12)
-                        
-                        // Valuation Card
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("TOTAL PORTFOLIO EQUITY")
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.gray)
-                            
-                            Text(String(format: "₹%.2f", totalEquity))
-                                .font(.system(size: 28, weight: .bold))
-                                .foregroundColor(.white)
-                            
-                            Divider().background(Color.gray.opacity(0.3))
-                            
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text("Cash Balance").font(.caption).foregroundColor(.gray)
-                                    Text(String(format: "₹%.2f", cashBalance))
-                                        .font(.subheadline)
-                                        .fontWeight(.semibold)
-                                        .foregroundColor(.white)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing) {
-                                    Text("Today's P&L").font(.caption).foregroundColor(.gray)
-                                    Text("+₹0.00")
-                                        .font(.subheadline)
-                                        .fontWeight(.semibold)
-                                        .foregroundColor(.green)
-                                }
-                            }
-                        }
-                        .padding()
-                        .background(Color(red: 0.10, green: 0.12, blue: 0.17))
-                        .cornerRadius(12)
-                        
-                        // Active Signals Title
-                        HStack {
-                            Text("AI TRADING SIGNALS")
-                                .font(.caption)
-                                .fontWeight(.bold)
-                                .foregroundColor(.gray)
-                            Spacer()
-                            Text("Human Approval Required")
-                                .font(.caption2)
-                                .foregroundColor(.orange)
-                        }
-                        
-                        // Sample Signal Card
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("RELIANCE")
-                                    .font(.headline)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.white)
-                                Text("SWING")
-                                    .font(.caption2)
-                                    .fontWeight(.bold)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color.blue.opacity(0.2))
-                                    .foregroundColor(.blue)
-                                    .cornerRadius(4)
-                                Spacer()
-                                Text("R:R 1:2.4")
-                                    .font(.caption)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.green)
-                            }
-                            
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text("Entry").font(.caption2).foregroundColor(.gray)
-                                    Text("₹1,285.00").font(.caption).fontWeight(.bold).foregroundColor(.white)
-                                }
-                                Spacer()
-                                VStack(alignment: .center) {
-                                    Text("Stop Loss").font(.caption2).foregroundColor(.gray)
-                                    Text("₹1,260.00").font(.caption).fontWeight(.bold).foregroundColor(.red)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing) {
-                                    Text("Target").font(.caption2).foregroundColor(.gray)
-                                    Text("₹1,345.00").font(.caption).fontWeight(.bold).foregroundColor(.green)
-                                }
-                            }
-                            
-                            Text("Bullish momentum breakout above 20 EMA on 1.8x volume with RSI bouncing from 52.")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                            
-                            HStack(spacing: 12) {
-                                Button(action: {}) {
-                                    Text("Reject")
-                                        .font(.caption)
-                                        .fontWeight(.semibold)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 8)
-                                        .background(Color.clear)
-                                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray, lineWidth: 1))
-                                        .foregroundColor(.gray)
-                                }
-                                
-                                Button(action: {}) {
-                                    Text("Approve & Execute")
-                                        .font(.caption)
-                                        .fontWeight(.bold)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 8)
-                                        .background(Color.green)
-                                        .foregroundColor(.white)
-                                        .cornerRadius(8)
-                                }
-                            }
-                        }
-                        .padding()
-                        .background(Color(red: 0.10, green: 0.12, blue: 0.17))
-                        .cornerRadius(12)
-                    }
-                    .padding()
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(CyberColors.neonTeal.opacity(0.45), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
+                        .padding(.top, 8)
+                        .padding(.horizontal, 16)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .zIndex(50)
                 }
             }
-            .navigationTitle("Stock Assistant")
-            .navigationBarTitleDisplayMode(.inline)
+            .animation(.easeInOut(duration: 0.25), value: coordinator.toastMessage)
+            .navigationDestination(for: RouteDestination.self) { dest in
+                switch dest {
+                case .stock(let symbol):
+                    StockDetailView(
+                        symbol: symbol,
+                        service: coordinator.service,
+                        onToast: { coordinator.showToast($0) },
+                        onMutated: { coordinator.notifyDataMutated() }
+                    )
+                case .settings:
+                    SettingsView(
+                        service: coordinator.service,
+                        onToast: { coordinator.showToast($0) },
+                        onMutated: { coordinator.notifyDataMutated() }
+                    )
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 600_000_000_000)
+                _ = try? await coordinator.service.health()
+            }
         }
     }
 }
